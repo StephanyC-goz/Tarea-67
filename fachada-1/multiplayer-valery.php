@@ -398,7 +398,7 @@ const state = {
   shoesType:'shoes',
   jacket:'none',
   glasses:false,
-  backpack:false,
+  backpack:false,\n  backpackColor:'#1760ac',
   headphones:false,
   extraAcc:false,
   heightScale:1,
@@ -698,6 +698,24 @@ function buildAvatar(){
     decal(casualFormal?.085:.111,casualFormal?.085:.111,.15,1.65);
     if(state.outfit==='senati')decal(.205,.205,0,1.66,true);
   }
+  // Complementos visibles del avatar, separados del modelo del campus.
+  if(state.glasses){
+    const frameColor='#202a38';
+    for(const side of [-1,1]){
+      const lens=box(frameColor,.145,.095,.026);lens.position.set(side*.112,.034,.292);headPivot.add(lens);
+      const inner=box('#a9cbe0',.105,.061,.008);inner.position.set(side*.112,.034,.307);inner.material.transparent=true;inner.material.opacity=.16;headPivot.add(inner);
+    }
+    const bridge=box(frameColor,.055,.025,.025);bridge.position.set(0,.034,.29);headPivot.add(bridge);
+  }
+  if(state.headphones){
+    for(const side of [-1,1]){const cup=box('#28384d',.075,.19,.11);cup.position.set(side*.30,.02,0);headPivot.add(cup);}
+    const band=box('#28384d',.58,.045,.055);band.position.set(0,.315,0);headPivot.add(band);
+  }
+  if(state.backpack){
+    const pack=box(state.backpackColor||'#1760ac',.36,.46,.16);pack.position.set(0,1.19,-.225);root.add(pack);
+    for(const side of [-1,1]){const strap=box('#25364b',.055,.43,.045);strap.position.set(side*.145,1.18,-.125);root.add(strap);}
+  }
+  if(state.extraAcc){const badge=box('#f4d35e',.09,.09,.018);badge.position.set(.17,1.67,.18);root.add(badge);}
   applyExpression();
   if(!buildingPeer)updateTag();
 }
@@ -793,7 +811,7 @@ updateHairOptions();
 syncUpperOptions();
 makeSwatches('shirtSwatches',['#0d56b6','#1c3358','#22334a','#f1f5fa','#8b3246','#22262d','#5c738f'],'shirtColor');
 makeSwatches('pantSwatches',['#2a2e39','#17191f','#233e69','#847b6e','#553e35','#57605a'],'pantColor');
-for(const key of ['eyeSize','browStyle','shoeColor','tie'])$(key).onchange=e=>{state[key]=e.target.value;buildAvatar();};
+for(const key of ['eyeSize','browStyle','shoeColor','tie'])$(key).onchange=e=>{state[key]=e.target.value;buildAvatar();};\nfor(const key of ['glasses','backpack','headphones','extraAcc'])$(key).onchange=e=>{state[key]=e.target.checked;buildAvatar();};
 $('jacket').onchange = e => { state.jacket=e.target.value; buildAvatar(); };
 $('shoesType').onchange = e => { state.shoesType=e.target.value; buildAvatar(); };
 $('heightScale').oninput = e => { state.heightScale = Number(e.target.value)/100; $('heightVal').textContent = `${e.target.value}%`; avatarRoot.scale.setScalar(state.heightScale); };
@@ -1001,7 +1019,7 @@ let playing=false, firstPerson=false, cameraView='third', playerYaw=0, yaw=0, pi
 const gameKeys=movementKeys(),lab=new THREE.Group();scene.add(lab);lab.visible=false;
 const HUMAN=.65,H=T.e;
 let building=null,currentFloor=0,groundY=0,stairRoute=null,stations=[],furniture=null;
-let mpCampusActions=[],mpRest=null;const mpTransition=createViewTransition();const mpPrompt=createProximityPrompt();const mpInteractPanel=createInteractionPanel(()=>{gameKeys.clear();velX=velZ=0;});let originalGameOutfit=null;const mpGameHUD=createGameHUD(mpInteractPanel,{mode:'Multijugador',getName:()=>state.name,getActions:()=>mpCampusActions,onPhoto:()=>setPhoto(true),onEmotes:()=>{if(document.pointerLockElement)document.exitPointerLock();tabWorld('gestures');},onSound:()=>toggleFX(),onCamera:()=>camMode(),onGraphics:()=>{if(document.pointerLockElement)document.exitPointerLock();tabWorld('audio');},onOutfit:value=>{if(value==='original'){if(originalGameOutfit)Object.assign(state,originalGameOutfit);}else{state.outfit='casual';state.jacket='none';state.shirtColor=THEMES[value];}buildAvatar();},onAvatar:(category,value,color)=>{if(category==='shirt')state.shirtColor=color;else if(category==='pants')state.pantColor=color;else if(category==='skin')state.skin=color;else if(category==='hair')state.hair=color;else if(category==='shoes')state.shoeColor=value;buildAvatar();}});
+let mpCampusActions=[],mpRest=null;const mpTransition=createViewTransition();const mpPrompt=createProximityPrompt();const mpInteractPanel=createInteractionPanel(()=>{gameKeys.clear();velX=velZ=0;});let originalGameOutfit=null;const mpGameHUD=createGameHUD(mpInteractPanel,{mode:'Multijugador',getName:()=>state.name,getActions:()=>mpCampusActions,onPhoto:()=>setPhoto(true),onEmotes:()=>{if(document.pointerLockElement)document.exitPointerLock();tabWorld('gestures');},onSound:()=>toggleFX(),onCamera:()=>camMode(),onGraphics:()=>{if(document.pointerLockElement)document.exitPointerLock();tabWorld('audio');},onOutfit:value=>{if(value==='original'){if(originalGameOutfit)Object.assign(state,originalGameOutfit);}else{state.outfit='casual';state.jacket='none';state.shirtColor=THEMES[value];}buildAvatar();},onAvatar:(category,value,color)=>{if(category==='shirt')state.shirtColor=color;else if(category==='pants')state.pantColor=color;else if(category==='skin')state.skin=color;else if(category==='hair')state.hair=color;else if(category==='shoes')state.shoeColor=value;else if(category==='face')state.eye=color;else if(category==='accessory'){state.glasses=value==='glasses';state.headphones=value==='headphones';}else if(category==='backpack'){state.backpack=value!=='none';state.backpackColor=color||'#1760ac';}buildAvatar();}});
 let liftRequest=null,liftTrip=null,liftSelected=null,liftList=[],serverDelta=0,seatConfirmed=false;
 function ensureCampus(){if(building)return;building=T.u(lab,{width:T.g,depth:T.f,levelHeight:H,levels:6,mode:'recorrido',roofVisible:true});furniture=new THREE.Group();lab.add(furniture);populate();mpCampusActions=buildingInteractions(building);const hall=building.interior.getObjectByName('Hall central SENATI · primer piso según fotos');$('hallBuild').textContent='Modelo · '+(hall?.userData.visualRevision||'ATRIO anterior');}
 function populate(){if(!building)return;for(const o of [...furniture.children]){furniture.remove(o);o.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});}stations=[];const sx=building.scaleX,sz=building.scaleZ;for(const r of T.ag(currentFloor).filter(r=>r.pcs)){const cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;for(const dz of [-1.35,1.05])for(const dx of (currentFloor===0?[-1.6,1.6]:[-1.25,1.25])){const x=(cx+dx)*sx,z=(cz+dz)*sz,g=new THREE.Group();g.position.set(x,currentFloor*H,z);furniture.add(g);const add=(color,w,h,d,a,b,c)=>{const o=box(color,w,h,d);o.position.set(a,b,c);g.add(o);};add('#1554a1',1.65,.09,.72,0,.77,0);for(const a of [-.73,.73])for(const c of [-.25,.25])add('#687b90',.055,.72,.055,a,.36,c);add('#182b3d',.62,.39,.055,0,1.15,-.22);add('#64a6cc',.58,.35,.012,0,1.15,-.19);add('#1d293b',.045,.14,.045,0,.91,-.17);add('#1d293b',.6,.025,.17,0,.835,.12);add('#263446',.51,.11,.52,0,.55,.90);add('#263446',.50,.58,.1,0,.94,1.16);add('#687b90',.08,.5,.08,0,.28,.9);stations.push({x,z,id:currentFloor+':'+stations.length,room:r.label||r.id,screen:g.children[6]});}}}
