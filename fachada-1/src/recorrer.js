@@ -299,7 +299,7 @@ function buildScene(scenario){
 async function loadScene(value){
   const selected=sceneEntries.find(s=>s.id===value)||sceneEntries[0];
   setSceneLoading(true,'Cargando '+selected.name,selected.id.startsWith('db:')?'Conectando con el servidor y recuperando el escenario guardado…':'Preparando geometría e iluminación. Consejo: WASD para moverte, Shift para correr y E para interactuar.');
-  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   try{
     if(selected.id.startsWith('db:')){
       const res=await fetch(`api/scenarios.php?action=load&id=${encodeURIComponent(selected.id.slice(3))}`,{credentials:'same-origin'});
