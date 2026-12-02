@@ -111,6 +111,7 @@ Los botones añadidos están conectados a acciones reales: vista previa, confirm
 - `.github/workflows/compilar-apoyo.yml`
 - `.github/workflows/asientos-prueba.yml`
 - `.github/workflows/webgl-prueba.yml`
+- `fachada-1/FASES_16_29_IMPLEMENTACION.md`
 
 ### Archivos y datos protegidos
 
