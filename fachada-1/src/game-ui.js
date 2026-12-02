@@ -27,16 +27,24 @@ export const VIRTUAL_PRODUCTS=Object.freeze({
  snack:[{name:'Galletas',price:2,icon:'🍪',description:'Snack virtual de la máquina expendedora.'},{name:'Barra de cereal',price:3,icon:'🍫',description:'Barra virtual para tu mochila.'},{name:'Snack salado',price:3,icon:'🥨',description:'Snack virtual salado.'}],
  style:[
   {name:'Camiseta violeta',price:6,icon:'👕',description:'Desbloquea una camiseta violeta para tu avatar.',unlock:{category:'shirt',value:'violet'}},
+  {name:'Camiseta menta',price:6,icon:'👕',description:'Desbloquea una camiseta menta.',unlock:{category:'shirt',value:'mint'}},
+  {name:'Camiseta rosa',price:6,icon:'👕',description:'Desbloquea una camiseta rosa.',unlock:{category:'shirt',value:'pink'}},
   {name:'Pantalón negro',price:5,icon:'👖',description:'Desbloquea el estilo de pantalón negro.',unlock:{category:'pants',value:'black'}},
+  {name:'Pantalón gris',price:5,icon:'👖',description:'Desbloquea el estilo de pantalón gris.',unlock:{category:'pants',value:'gray'}},
   {name:'Tono de piel claro',price:4,icon:'🙂',description:'Desbloquea un tono de piel alternativo.',unlock:{category:'skin',value:'light'}},
+  {name:'Tono de piel profundo',price:4,icon:'🙂',description:'Desbloquea otro tono de piel.',unlock:{category:'skin',value:'deep'}},
+  {name:'Cabello negro',price:5,icon:'💇',description:'Desbloquea el color de cabello negro.',unlock:{category:'hair',value:'black'}},
   {name:'Cabello rubio',price:5,icon:'💇',description:'Desbloquea el color de cabello rubio.',unlock:{category:'hair',value:'blond'}},
+  {name:'Cabello azul',price:6,icon:'💇',description:'Desbloquea el color de cabello azul.',unlock:{category:'hair',value:'blue'}},
   {name:'Calzado blanco',price:4,icon:'👟',description:'Desbloquea calzado blanco.',unlock:{category:'shoes',value:'white'}},
+  {name:'Calzado marrón',price:4,icon:'👞',description:'Desbloquea calzado marrón.',unlock:{category:'shoes',value:'brown'}},
   {name:'Ojos azules',price:3,icon:'👁️',description:'Desbloquea ojos azules.',unlock:{category:'face',value:'blue'}},
   {name:'Ojos verdes',price:3,icon:'👁️',description:'Desbloquea ojos verdes.',unlock:{category:'face',value:'green'}},
   {name:'Lentes',price:6,icon:'🕶️',description:'Desbloquea lentes para el avatar.',unlock:{category:'accessory',value:'glasses'}},
   {name:'Auriculares',price:6,icon:'🎧',description:'Desbloquea auriculares para el avatar.',unlock:{category:'accessory',value:'headphones'}},
   {name:'Mochila azul',price:7,icon:'🎒',description:'Desbloquea una mochila azul.',unlock:{category:'backpack',value:'blue'}},
-  {name:'Mochila roja',price:7,icon:'🎒',description:'Desbloquea una mochila roja.',unlock:{category:'backpack',value:'red'}}
+  {name:'Mochila roja',price:7,icon:'🎒',description:'Desbloquea una mochila roja.',unlock:{category:'backpack',value:'red'}},
+  {name:'Mochila verde',price:7,icon:'🎒',description:'Desbloquea una mochila verde.',unlock:{category:'backpack',value:'green'}}
  ]
 });
 const ALL_PRODUCT_NAMES=Object.values(VIRTUAL_PRODUCTS).flat().map(p=>p.name);
