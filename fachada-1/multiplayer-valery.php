@@ -314,6 +314,9 @@ if (isset($_GET['mp'])) {
       </div>
       <div id="casualOptions" hidden><label style="margin-top:10px">Color de blazer / camisa</label><div id="shirtSwatches" class="swatches"></div><label style="margin-top:10px">Color de pantalón (y corbata)</label><div id="pantSwatches" class="swatches"></div><label style="margin-top:10px">Corbata</label><select id="tie"><option value="on">A juego con el pantalón</option><option value="off">Sin corbata</option></select></div>
       <label style="margin-top:10px">Color de calzado</label><select id="shoeColor"><option value="default">Original</option><option value="black">Negro</option><option value="white">Blanco</option><option value="brown">Marrón</option></select>
+      <label style="margin-top:10px">ACCESORIOS Y MOCHILA</label>
+      <div class="grid2"><label><input id="glasses" type="checkbox"> Gafas</label><label><input id="headphones" type="checkbox"> Auriculares</label><label><input id="backpack" type="checkbox"> Mochila</label><label><input id="extraAcc" type="checkbox"> Insignia</label></div>
+      <label style="margin-top:8px">Color de mochila</label><select id="backpackColor"><option value="#1760ac">Azul SENATI</option><option value="#a83232">Rojo</option><option value="#0c9c82">Verde</option></select>
     </div>
 
     <div class="section">
@@ -404,7 +407,7 @@ const state = {
   extraAcc:false,
   heightScale:1,
   anim:'idle',
-  autoRotate:false
+  autoRotate:true
 };
 
 const scene = new THREE.Scene();
@@ -814,6 +817,7 @@ makeSwatches('shirtSwatches',['#0d56b6','#1c3358','#22334a','#f1f5fa','#8b3246',
 makeSwatches('pantSwatches',['#2a2e39','#17191f','#233e69','#847b6e','#553e35','#57605a'],'pantColor');
 for(const key of ['eyeSize','browStyle','shoeColor','tie'])$(key).onchange=e=>{state[key]=e.target.value;buildAvatar();};
 for(const key of ['glasses','backpack','headphones','extraAcc'])$(key).onchange=e=>{state[key]=e.target.checked;buildAvatar();};
+$('backpackColor').onchange=e=>{state.backpackColor=e.target.value;buildAvatar();};
 $('jacket').onchange = e => { state.jacket=e.target.value; buildAvatar(); };
 $('shoesType').onchange = e => { state.shoesType=e.target.value; buildAvatar(); };
 $('heightScale').oninput = e => { state.heightScale = Number(e.target.value)/100; $('heightVal').textContent = `${e.target.value}%`; avatarRoot.scale.setScalar(state.heightScale); };
