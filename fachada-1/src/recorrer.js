@@ -450,4 +450,3 @@ window.addEventListener('blur',()=>{keys.clear();velocity.set(0,0,0);});
 function fit(){const w=host.clientWidth,h=host.clientHeight;if(w<2||h<2)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(fit).observe(host);window.addEventListener('resize',fit);
 initList().finally(()=>{fit();renderer.setAnimationLoop(tick);});
-

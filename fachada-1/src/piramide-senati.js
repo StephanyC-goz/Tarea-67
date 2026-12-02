@@ -683,4 +683,3 @@ function protectGroundOpeningV13(g,stairs,boxes,base,put,mat){
     walkBounds:{left:floorBounds.left,right:floorBounds.right,back:floorBounds.back,front:floorBounds.front},
     setMode(nextMode,nextRoof){useMode({shell,envelope,roof,interior,mode:nextMode,roofVisible:nextRoof});}};
 }
-

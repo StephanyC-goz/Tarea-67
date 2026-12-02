@@ -1827,4 +1827,3 @@ renderer.setAnimationLoop(()=>{
  if(!walkMode)controls.update();
  renderer.render(scene,camera);
 });
-

@@ -90,4 +90,3 @@ export function getPyramidDimensions(width=DEFAULT_PYRAMID_WIDTH,depth=DEFAULT_P
     rooms:EV52_ROOMS.map(r=>({...r,width:(r.x1-r.x0)*s.x,depth:(r.z1-r.z0)*s.z}))
   };
 }
-
