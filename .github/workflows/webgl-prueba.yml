@@ -1,7 +1,7 @@
 name: Verificar WebGL fase 2
 on:
   push:
-    branches: [prueba]
+    branches: [prueba, apoyo]
     paths:
       - 'fachada-1/scripts/verificar-webgl.mjs'
       - 'fachada-1/src/calidad-grafica.js'
@@ -15,6 +15,10 @@ on:
       - 'fachada-1/src/exterior-campus.js'
       - 'fachada-1/src/senati-atrio.js'
       - 'fachada-1/scripts/verificar-v20-fusion.mjs'
+      - 'fachada-1/src/game-ui.js'
+      - 'fachada-1/src/recorrer.js'
+      - 'fachada-1/src/world-map.js'
+      - 'fachada-1/scripts/verificar-avatar.mjs'
       - '.github/workflows/webgl-prueba.yml'
 permissions:
   contents: read
