@@ -1,5 +1,5 @@
 import {boost} from './campus-education.js';
-import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES} from './game-ui.js';
+import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES,VIRTUAL_PRODUCTS,purchaseVirtual} from './game-ui.js';
 // Fase 3: interacción de proximidad, independiente de Three.js y del guardado del escenario.
 export function nearestInteraction(items,x,z,floor,feetY=null){
  let best=null,bestScore=Infinity;
@@ -132,9 +132,9 @@ export function poseSeatLeg(pivot,seated){
  if(seated){pivot.rotation.x=Math.PI/2;rig.knee.rotation.x=-Math.PI/2;}
 }
 
-export const VIRTUAL_PRODUCTS=Object.freeze({drink:[{name:'Agua',price:2},{name:'Jugo',price:3},{name:'Bebida fría',price:3}],snack:[{name:'Galletas',price:2},{name:'Barra de cereal',price:3},{name:'Snack salado',price:3}]});
+
 export function createCampusSession(){return newProgress();}
-export function purchaseVirtual(session,product){if(session.items.length>=200||!product||!Number.isInteger(product.price)||product.price<=0||session.credits<product.price)return false;session.credits-=product.price;session.items.push(product.name);return true;}
+
 export function toggleBrochure(session){session.brochure=!session.brochure;return session.brochure;}
 let audio=null;
 export function interactionSound(type='tap'){
