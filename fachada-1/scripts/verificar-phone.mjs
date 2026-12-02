@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {newProgress,getAchievements,visitFloor} from '../src/game-ui.js';
+const p=newProgress();
+let a=getAchievements(p);
+assert.equal(a.length,7);
+assert.equal(a.filter(x=>x.unlocked).length,0);
+visitFloor(p,0);visitFloor(p,1);visitFloor(p,2);
+p.completed.add('network');p.completed.add('code');p.completed.add('orientation');p.dailyCount=3;p.card=true;
+a=getAchievements(p);
+assert(a.find(x=>x.id==='first-step').unlocked);
+assert(a.find(x=>x.id==='campus-explorer').unlocked);
+assert(!a.find(x=>x.id==='campus-master').unlocked);
+assert(a.find(x=>x.id==='curious-mind').unlocked);
+assert(a.find(x=>x.id==='daily-habit').unlocked);
+assert(a.find(x=>x.id==='digital-id').unlocked);
+visitFloor(p,3);visitFloor(p,4);visitFloor(p,5);
+assert(getAchievements(p).find(x=>x.id==='campus-master').unlocked);
+console.log('SENATI Phone: perfil, logros y progreso derivado del estado local OK.');
