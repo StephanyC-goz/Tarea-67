@@ -16,15 +16,15 @@ try{
  await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'SENATI Phone'}).waitFor();
  await page.screenshot({path:'webgl-phone.png',timeout:60000});
  await page.keyboard.press('1');await page.locator('.senati-game-panel h2').filter({hasText:'Mi mochila'}).waitFor();
- await page.keyboard.press('0');
- await page.keyboard.press('3');await page.locator('.senati-game-panel h2').filter({hasText:'SENATI Phone'}).waitFor();
+ await page.keyboard.press('0');await page.keyboard.press('q');await page.keyboard.press('v');
+ await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'SENATI Phone'}).waitFor();await page.keyboard.press('3');
  await page.keyboard.press('3');await page.locator('.senati-game-panel h2').filter({hasText:'Personalización 3D'}).waitFor();
  await page.keyboard.press('2');await page.keyboard.press('5');await page.locator('.senati-game-panel h2').filter({hasText:'Camiseta'}).waitFor();
  await page.keyboard.press('2');await page.keyboard.press('g');await page.keyboard.press('q');
  let stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('senati-world-v4:individual')));assert.equal(stored.theme,'violet');assert.equal(stored.avatar.shirt,'violet');assert(stored.visited.includes(0));
  await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'SENATI Phone'}).waitFor();await page.keyboard.press('3');await page.locator('.senati-game-panel h2').filter({hasText:'Personalización 3D'}).waitFor();await page.keyboard.press('5');await page.keyboard.press('1');await page.keyboard.press('0');await page.keyboard.press('q');
  stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('senati-world-v4:individual')));assert.equal(stored.avatar.shirt,'violet','Cancelar debe restaurar el aspecto guardado');
- await page.keyboard.press('p');await page.locator('.senati-game-panel h2').filter({hasText:'Recorrido pausado'}).waitFor();await page.keyboard.press('1');await page.waitForFunction(()=>window.__seatTest.locked,{},{timeout:10000});
+ await page.keyboard.press('v');await page.keyboard.press('p');await page.locator('.senati-game-panel h2').filter({hasText:'Recorrido pausado'}).waitFor();await page.keyboard.press('1');await page.waitForFunction(()=>window.__seatTest.locked,{},{timeout:10000});
  await page.keyboard.press('5');await page.locator('.senati-game-panel h2').filter({hasText:'Gestos del avatar'}).waitFor();await page.keyboard.press('1');
  await page.keyboard.press('j');await page.locator('.senati-game-panel h2').filter({hasText:'Mi progreso'}).waitFor();await page.keyboard.press('q');
  for(const prefix of ['exterior:','hall:','hall-blue:']){
