@@ -1,6 +1,6 @@
 // Minimapa esquemático basado exclusivamente en puntos con coordenadas del modelo activo.
 // No dibuja paredes, pasillos ni rutas que no estén representados por la geometría real.
-const COLORS={lift:'#60a5fa',stairs:'#fbbf24',door:'#a78bfa',pc:'#34d399',bench:'#fb923c',reception:'#f472b6',safety:'#f87171',default:'#cbd5e1'};
+const COLORS={lift:'#60a5fa',stairs:'#fbbf24',door:'#a78bfa',pc:'#34d399',bench:'#fb923c',reception:'#f472b6',safety:'#f87171',activity:'#a0e6ae',default:'#cbd5e1'};
 export function collectMapPoints(actions=[],floor=0){
  const seen=new Set(),points=[];
  for(const a of Array.isArray(actions)?actions:[]){
