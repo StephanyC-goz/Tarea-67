@@ -43,14 +43,14 @@ const sun=new THREE.DirectionalLight(0xfff9e8,1.45);sun.position.set(-34,67,42);
 const skyFill=new THREE.DirectionalLight(0xb3d9ff,.55);skyFill.position.set(-24,18,-18);world.add(skyFill);
 const graphicsQuality=mountGraphicsQuality({container:document.querySelector('.walk-sidebar .settings'),renderer,sun,scene:world,shadowRadius:55});
 applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},'day');
-let frameSamples=0,lastFpsSample=0;
+let frameSamples=0,lastFpsSample=0,avatarPreview=false;
 let sceneRoot=new THREE.Group();world.add(sceneRoot);
 let furniture=new THREE.Group();sceneRoot.add(furniture);
 let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
-let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',getActions:()=>{const points=[...campusActions,...furnitureActions,...stationPositions.map(s=>({id:'pc:'+s.floor+':'+s.id,kind:'pc',title:'Laboratorio · PC-'+String(s.id).padStart(2,'0'),x:s.x,z:s.z,floor:s.floor}))];if(building){for(let f=0;f<totalFloors;f++){points.push(...doorCandidates(building,f));points.push(...liftCandidates(building,f));if(typeof building.stairsByFloor==='function')for(const st of building.stairsByFloor(f)){points.push({id:'stairs:'+f+':'+st.xMin+':'+st.zTop,kind:'stairs',title:'Escalera',x:(st.xMin+st.xMax)/2,z:(st.zTop+st.zBottom)/2,floor:f});}}}return points;},onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value]),onAvatar:(category,value,color)=>{const target={shirt:uniform,pants,skin,hair,shoes:shoe}[category];if(target&&color)target.color.set(color);},onPause:()=>{if(walk.isLocked)walk.unlock();},onResume:()=>walk.lock()});
+let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',getActions:()=>{const points=[...campusActions,...furnitureActions,...stationPositions.map(s=>({id:'pc:'+s.floor+':'+s.id,kind:'pc',title:'Laboratorio · PC-'+String(s.id).padStart(2,'0'),x:s.x,z:s.z,floor:s.floor}))];if(building){for(let f=0;f<totalFloors;f++){points.push(...doorCandidates(building,f));points.push(...liftCandidates(building,f));if(typeof building.stairsByFloor==='function')for(const st of building.stairsByFloor(f)){points.push({id:'stairs:'+f+':'+st.xMin+':'+st.zTop,kind:'stairs',title:'Escalera',x:(st.xMin+st.xMax)/2,z:(st.zTop+st.zBottom)/2,floor:f});}}}return points;},onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value]),onAvatar:(category,value,color)=>{const target={shirt:uniform,pants,skin,hair,shoes:shoe}[category];if(target&&color)target.color.set(color);},onAvatarPreview:active=>{avatarPreview=!!active;},onPause:()=>{if(walk.isLocked)walk.unlock();},onResume:()=>walk.lock()});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
@@ -488,7 +488,7 @@ function tick(){
   }
   if(!grounded()){const j=advanceJump(jumpHeight,jumpVelocity,dt,jumpLimit());jumpHeight=j.height;jumpVelocity=j.velocity;}
   for(const a of furnitureActions){if(a.kind==='fan'&&!stoppedFans.has(a.object)&&a.object.userData.fanRotor)a.object.userData.fanRotor.rotation.y+=dt*1.15;}
-  renderPlayer(dt,moved);
+  renderPlayer(dt,moved);if(avatarPreview&&thirdPerson&&playerAvatar.visible)playerAvatar.rotation.y+=dt*.45;
   if(started&&walk.isLocked&&!pcOpen&&!interactPanel.active){prompt.show(restSeat?.seat|| (seatedAt?{x:seatedAt.x,y:seatedAt.y,z:seatedAt.z,title:'Levantarse'}:nearbyAction()),viewCamera,renderer.domElement,{seated:!!(restSeat||seatedAt)});}else prompt.hide();
   gameHUD.update(started,currentFloor,{hidden:pcOpen||interactPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});
   renderEnhanced(renderer,world,walkTransition.sample(viewCamera,dt));
