@@ -28,7 +28,7 @@ bathrooms.push(room('WC-N','SS. HH. Mujeres',-20.4,-14.5,-14.5,-6.5,0,'upper','b
 function wall(axis,x0,z0,x1,z1){const k=[axis,x0,z0,x1,z1].map(v=>typeof v==='number'?v.toFixed(6):v).join(':');if(seen.has(k))return;seen.add(k);walls.push(Object.freeze({axis,x0,z0,x1,z1}))}
 for(const r of [...rooms,...bathrooms]){const {x0,x1,z0,z1,side}=r,cx=(x0+x1)/2,d=side==='upper'?z1:z0,back=side==='upper'?z0:z1;wall('z',x0,back,x1,back);wall('x',x0,z0,x0,z1);wall('x',x1,z0,x1,z1);wall('z',x0,d,cx-.72,d);wall('z',cx+.72,d,x1,d);doors.push(Object.freeze({id:(r.kind==='bathroom'?'bano-':'aula-')+r.id,label:r.label,x:cx,z:d,side:'z',roomSide:side,kind:r.kind}))}
 const stairs=[{id:'escalera-1',name:'Escalera de emergencia A',x:-10.65*56/34,xMin:-11.75*56/34,xMax:-9.55*56/34,zTop:-2.30*38/20,zBottom:1.72*38/20},{id:'escalera-2',name:'Escalera de emergencia B',x:10.50*56/34,xMin:9.40*56/34,xMax:11.60*56/34,zTop:-2.30*38/20,zBottom:1.72*38/20}];
-const elevators=[{id:'ascensor-A',x:12.83*56/34,z:-.49*38/20,xMin:12.10*56/34,xMax:13.56*56/34,zTop:-1.15*38/20,zBottom:.18*38/20,accessZ:1.02*38/20},{id:'ascensor-B',x:13.85,z:-1,xMin:12.7,xMax:15.0,zTop:-2.35,zBottom:.35,accessZ:2}];
+const elevators=[{id:'ascensor-A',x:12.83*56/34,z:-.49*38/20,xMin:12.10*56/34,xMax:13.56*56/34,zTop:-1.15*38/20,zBottom:.18*38/20,accessZ:1.02*38/20},{id:'ascensor-B',x:12.6,z:-1,xMin:11.4,xMax:13.8,zTop:-2.35,zBottom:.35,accessZ:2}];
 return {rooms:Object.freeze(rooms),bathrooms:Object.freeze(bathrooms),walls:Object.freeze(walls),doors:Object.freeze(doors),stairs:Object.freeze(stairs.map(Object.freeze)),elevators:Object.freeze(elevators.map(Object.freeze))}
 }
 const modular=modularFloorV11();
@@ -41,25 +41,25 @@ export const EV52_ELEVATORS=modular.elevators;
 export const EV52_ELEVATOR=EV52_ELEVATORS[0];
 
 function groundPlanV13(){
- // Primer piso según fotos: pasillo de entrada de 14 m, dos desvíos a la mitad y hall de gran altura.
  const rooms=[],bathrooms=[],doors=[],walls=[],seen=new Set();
+ const add=(list,id,label,x0,x1,z0,z1,pcs,side,kind)=>list.push({id,label,x0,x1,z0,z1,pcs,side,kind});
+ add(rooms,'AUD','Auditorio',-20.1,-13.2,-14.5,-6.8,0,'upper','auditorium');
+ const top=[-13.2,-5.85,1.5,8.85,16.2],bottom=[-12.7,-5.4,1.9,9.2];
+ for(let i=0;i<4;i++)add(rooms,'N'+(i+1),'Salón '+(i+1),top[i],top[i+1],-14.5,-7.8,4,'upper','classroom');
+ for(let i=0;i<3;i++)add(rooms,'S'+(i+1),'Salón '+(i+5),bottom[i],bottom[i+1],8.2,14.6,4,'lower','classroom');
+ add(rooms,'LAB','Laboratorios',9.2,22.4,8.2,15,4,'lower','lab');
+ add(bathrooms,'WC1','Baños 1',15.1,20.5,-4.6,-.65,0,'lower','bathroom');
+ add(bathrooms,'WC2','Baños 2',15.1,20.5,.8,4.9,0,'upper','bathroom');
+ const stairs=[{id:'escalera-1',name:'Escalera central A',x:-7.2,xMin:-9,xMax:-5.4,zTop:-4.9,zBottom:1.8},{id:'escalera-2',name:'Escalera central B',x:9.1,xMin:7.3,xMax:10.9,zTop:-4.9,zBottom:1.8}];
+ const elevators=[{id:'ascensor-A',x:-17.4,xMin:-18.6,xMax:-16.2,z:-2.7,zTop:-4.05,zBottom:-1.35,accessZ:-.15},{id:'ascensor-B',x:-14.5,xMin:-15.7,xMax:-13.3,z:-2.7,zTop:-4.05,zBottom:-1.35,accessZ:-.15}];
+ const skylight={x0:-4.9,x1:6.9,z0:-4.8,z1:5.9},patio={x0:21.1,x1:23.3,z0:-6.5,z1:6.9};
  function wall(axis,x0,z0,x1,z1){const key=[axis,x0,z0,x1,z1].join(':');if(seen.has(key))return;seen.add(key);walls.push({axis,x0,z0,x1,z1})}
- // Desvío izquierdo: salones 211 y 210.
- for(const [id,x0,x1,doorX] of [['211',-20.6,-14.4,-15.2],['210',-14.4,-8.2,-13.6]]){
-  rooms.push({id:'S'+id,label:'Salón '+id,x0,x1,z0:-15,z1:-7,pcs:4,side:'upper',kind:'classroom'});
-  wall('z',x0,-15,x1,-15);wall('x',x0,-15,x0,-7);wall('x',x1,-15,x1,-7);
-  wall('z',x0,-7,doorX-.72,-7);wall('z',doorX+.72,-7,x1,-7);
-  doors.push({id:'p1-S'+id,label:'Salón '+id,x:doorX,z:-7,side:'z',roomSide:'upper',kind:'classroom'});
+ for(const r of [...rooms,...bathrooms]){
+  const {x0,x1,z0,z1,side}=r,cx=(x0+x1)/2,d=side==='upper'?z1:z0,back=side==='upper'?z0:z1;
+  wall('z',x0,back,x1,back);wall('x',x0,z0,x0,z1);wall('x',x1,z0,x1,z1);wall('z',x0,d,cx-.72,d);wall('z',cx+.72,d,x1,d);
+  doors.push({id:'p1-'+r.id,label:r.label,x:cx,z:d,side:'z',roomSide:side,kind:r.kind});
  }
- // Desvío derecho: escaleras a la izquierda de quien lo recorre y SS. HH. a la derecha.
- bathrooms.push({id:'WC1',label:'SS. HH. Hombres',x0:-21.1,x1:-16,z0:2.6,z1:7.6,pcs:0,side:'lower',kind:'bathroom'});
- bathrooms.push({id:'WC2',label:'SS. HH. Mujeres',x0:-21.1,x1:-16,z0:8,z1:13,pcs:0,side:'lower',kind:'bathroom'});
- const stairs=[{id:'escalera-1',name:'Escalera A',x:-11.3,xMin:-12.15,xMax:-10.45,zTop:1.5,zBottom:6.2},{id:'escalera-2',name:'Escalera B',x:-9.2,xMin:-10.05,xMax:-8.35,zTop:1.5,zBottom:6.2}];
- // Los ascensores quedan tras la puerta central de la torre, alineados con los de pisos superiores.
- const elevators=EV52_ELEVATORS.map(l=>({...l}));
- const atrium={x0:-7.4,x1:11.2,z0:-4.6,z1:4.6};
- const corridor={x0:-21.4,x1:-7.4,z0:-2.45,z1:.95,crossX:-14.4};
- return {rooms,bathrooms,doors,walls,stairs,elevators,atrium,corridor};
+ return {rooms,bathrooms,doors,walls,stairs,elevators,skylight,patio};
 }
 export const EV52_GROUND=groundPlanV13();
 export const roomsForFloor=(floor=1)=>floor===0?EV52_GROUND.rooms:EV52_ROOMS;
