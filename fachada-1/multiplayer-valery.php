@@ -398,7 +398,8 @@ const state = {
   shoesType:'shoes',
   jacket:'none',
   glasses:false,
-  backpack:false,\n  backpackColor:'#1760ac',
+  backpack:false,
+  backpackColor:'#1760ac',
   headphones:false,
   extraAcc:false,
   heightScale:1,
@@ -811,7 +812,8 @@ updateHairOptions();
 syncUpperOptions();
 makeSwatches('shirtSwatches',['#0d56b6','#1c3358','#22334a','#f1f5fa','#8b3246','#22262d','#5c738f'],'shirtColor');
 makeSwatches('pantSwatches',['#2a2e39','#17191f','#233e69','#847b6e','#553e35','#57605a'],'pantColor');
-for(const key of ['eyeSize','browStyle','shoeColor','tie'])$(key).onchange=e=>{state[key]=e.target.value;buildAvatar();};\nfor(const key of ['glasses','backpack','headphones','extraAcc'])$(key).onchange=e=>{state[key]=e.target.checked;buildAvatar();};
+for(const key of ['eyeSize','browStyle','shoeColor','tie'])$(key).onchange=e=>{state[key]=e.target.value;buildAvatar();};
+for(const key of ['glasses','backpack','headphones','extraAcc'])$(key).onchange=e=>{state[key]=e.target.checked;buildAvatar();};
 $('jacket').onchange = e => { state.jacket=e.target.value; buildAvatar(); };
 $('shoesType').onchange = e => { state.shoesType=e.target.value; buildAvatar(); };
 $('heightScale').oninput = e => { state.heightScale = Number(e.target.value)/100; $('heightVal').textContent = `${e.target.value}%`; avatarRoot.scale.setScalar(state.heightScale); };
