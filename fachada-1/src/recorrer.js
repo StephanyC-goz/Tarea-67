@@ -43,7 +43,7 @@ const sun=new THREE.DirectionalLight(0xfff9e8,1.45);sun.position.set(-34,67,42);
 const skyFill=new THREE.DirectionalLight(0xb3d9ff,.55);skyFill.position.set(-24,18,-18);world.add(skyFill);
 const graphicsQuality=mountGraphicsQuality({container:document.querySelector('.walk-sidebar .settings'),renderer,sun,scene:world,shadowRadius:55});
 applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},'day');
-let frameSamples=0,lastFpsSample=0,avatarPreview=false,avatarGesture='',avatarGestureUntil=0;
+let frameSamples=0,lastFpsSample=0,avatarPreview=false,avatarGesture='',avatarGestureUntil=0,preferredGesture='wave';
 let sceneRoot=new THREE.Group();world.add(sceneRoot);
 let furniture=new THREE.Group();sceneRoot.add(furniture);
 let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
