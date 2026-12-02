@@ -17,7 +17,7 @@ try{
  await page.screenshot({path:'webgl-phone.png',timeout:60000});
  await page.keyboard.press('1');await page.locator('.senati-game-panel h2').filter({hasText:'Mi mochila'}).waitFor();
  await page.keyboard.press('0');await page.keyboard.press('q');await page.keyboard.press('v');
- await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'SENATI Phone'}).waitFor();await page.keyboard.press('3');
+ await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'SENATI Phone'}).waitFor();
  await page.keyboard.press('3');await page.locator('.senati-game-panel h2').filter({hasText:'Personalización 3D'}).waitFor();
  await page.keyboard.press('2');await page.keyboard.press('5');await page.locator('.senati-game-panel h2').filter({hasText:'Camiseta'}).waitFor();
  await page.keyboard.press('2');await page.keyboard.press('g');await page.keyboard.press('q');
