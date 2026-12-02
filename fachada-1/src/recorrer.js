@@ -22,6 +22,16 @@ renderer.setPixelRatio(Math.min(1.75,window.devicePixelRatio||1));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 host.appendChild(renderer.domElement);
+const sceneLoader=document.createElement('div');
+sceneLoader.className='senati-scene-loader';sceneLoader.hidden=true;
+sceneLoader.setAttribute('role','status');sceneLoader.setAttribute('aria-live','polite');
+sceneLoader.innerHTML='<div class="senati-scene-loader__card"><div class="senati-scene-loader__spinner" aria-hidden="true"></div><strong data-loader-title>Cargando escenario</strong><span data-loader-detail>Preparando geometría, iluminación e interacciones…</span></div>';
+Object.assign(sceneLoader.style,{position:'fixed',inset:'0',zIndex:'12000',display:'grid',placeItems:'center',background:'rgba(5,16,32,.78)',backdropFilter:'blur(7px)',color:'#fff',font:'600 14px system-ui',textAlign:'center',padding:'24px'});
+sceneLoader.querySelector('.senati-scene-loader__card').style.cssText='display:grid;justify-items:center;gap:12px;max-width:340px;padding:28px 34px;border:1px solid #ffffff35;border-radius:22px;background:#14243af5;box-shadow:0 20px 70px #0008';
+sceneLoader.querySelector('[data-loader-detail]').style.cssText='color:#b8cbe2;font-size:12px;line-height:1.5';
+const spinnerStyle=document.createElement('style');spinnerStyle.textContent='.senati-scene-loader__spinner{width:38px;height:38px;border:4px solid #ffffff35;border-top-color:#70b8ff;border-radius:50%;animation:senati-load-spin .8s linear infinite}@keyframes senati-load-spin{to{transform:rotate(360deg)}}.senati-scene-loader[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){.senati-scene-loader__spinner{animation:none}}';document.head.append(spinnerStyle);
+host.append(sceneLoader);
+function setSceneLoading(active,title='Cargando escenario',detail='Preparando geometría, iluminación e interacciones…'){sceneLoader.hidden=!active;sceneLoader.querySelector('[data-loader-title]').textContent=title;sceneLoader.querySelector('[data-loader-detail]').textContent=detail;}
 const camera=new THREE.PerspectiveCamera(78,1,.08,320);
 camera.rotation.order='YXZ';
 const walk=new PointerLockControls(camera,renderer.domElement);
@@ -265,14 +275,18 @@ function buildScene(scenario){
 }
 async function loadScene(value){
   const selected=sceneEntries.find(s=>s.id===value)||sceneEntries[0];
-  if(selected.id.startsWith('db:')){
-    try{
+  setSceneLoading(true,'Cargando '+selected.name,'Preparando el escenario 3D. Espera un momento…');
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+  try{
+    if(selected.id.startsWith('db:')){
       const res=await fetch(`api/scenarios.php?action=load&id=${encodeURIComponent(selected.id.slice(3))}`,{credentials:'same-origin'});
+      if(!res.ok)throw new Error('Respuesta HTTP '+res.status);
       const data=await res.json();if(!data.success)throw new Error(data.message||'No se pudo abrir el escenario');
       const app=typeof data.scenario.appearance_json==='string'?JSON.parse(data.scenario.appearance_json||'{}'):(data.scenario.appearance_json||{});
       buildScene({kind:app.buildingPlan==='senati-pyramid'?'piramide':'aula',name:selected.name,data:data.scenario,appearance:app});
-    }catch(err){$('status').textContent='No se pudo cargar: '+err.message;}
-  }else buildScene({kind:selected.id,name:selected.name});
+    }else buildScene({kind:selected.id,name:selected.name});
+  }catch(err){$('status').textContent='No se pudo cargar el escenario: '+(err?.message||'Error desconocido');}
+  finally{setSceneLoading(false);}
 }
 async function initList(){
   try{
