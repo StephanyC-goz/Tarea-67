@@ -50,7 +50,7 @@ let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
-let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',getActions:()=>{const points=[...campusActions,...furnitureActions,...stationPositions.map(s=>({id:'pc:'+s.floor+':'+s.id,kind:'pc',title:'Laboratorio · PC-'+String(s.id).padStart(2,'0'),x:s.x,z:s.z,floor:s.floor}))];if(building){for(let f=0;f<totalFloors;f++){points.push(...doorCandidates(building,f));points.push(...liftCandidates(building,f));if(typeof building.stairsByFloor==='function')for(const st of building.stairsByFloor(f)){points.push({id:'stairs:'+f+':'+st.xMin+':'+st.zTop,kind:'stairs',title:'Escalera',x:(st.xMin+st.xMax)/2,z:(st.zTop+st.zBottom)/2,floor:f});}}}return points;},onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value]),onAvatar:(category,value,color)=>{const target={shirt:uniform,pants,skin,hair,shoes:shoe}[category];if(target&&color)target.color.set(color);},onAvatarPreview:active=>{avatarPreview=!!active;},onPause:()=>{if(walk.isLocked)walk.unlock();},onResume:()=>walk.lock()});
+let campusActions=[],furnitureActions=[],restSeat=null,avatarStyleTargets={};const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',getActions:()=>{const points=[...campusActions,...furnitureActions,...stationPositions.map(s=>({id:'pc:'+s.floor+':'+s.id,kind:'pc',title:'Laboratorio · PC-'+String(s.id).padStart(2,'0'),x:s.x,z:s.z,floor:s.floor}))];if(building){for(let f=0;f<totalFloors;f++){points.push(...doorCandidates(building,f));points.push(...liftCandidates(building,f));if(typeof building.stairsByFloor==='function')for(const st of building.stairsByFloor(f)){points.push({id:'stairs:'+f+':'+st.xMin+':'+st.zTop,kind:'stairs',title:'Escalera',x:(st.xMin+st.xMax)/2,z:(st.zTop+st.zBottom)/2,floor:f});}}}return points;},onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value]),onAvatar:(category,value,color)=>{const target={shirt:uniform,pants,skin,hair,shoes:shoe}[category];if(target&&color)target.color.set(color);if(category==='face'&&avatarStyleTargets.eyes)avatarStyleTargets.eyes.color.set(color);if(category==='accessory'){if(avatarStyleTargets.glasses)avatarStyleTargets.glasses.visible=value==='glasses';if(avatarStyleTargets.headphones)avatarStyleTargets.headphones.visible=value==='headphones';}if(category==='backpack'&&avatarStyleTargets.backpack){avatarStyleTargets.backpack.visible=value!=='none';if(color)avatarStyleTargets.backpackMaterial.color.set(color);}},onAvatarPreview:active=>{avatarPreview=!!active;},onPause:()=>{if(walk.isLocked)walk.unlock();},onResume:()=>walk.lock()});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
@@ -85,6 +85,20 @@ function limb(x,y,w,h,d,m,isLeg){
 }
 const limbs=[limb(-.29,1.39,.13,.46,.16,uniform,false),limb(.29,1.39,.13,.46,.16,uniform,false),
   limb(-.115,.87,.18,.71,.19,pants,true),limb(.115,.87,.18,.71,.19,pants,true)];
+// Rostro, accesorios y mochila del avatar local; permanecen fuera de la geometría del campus.
+const eyeWhite=material('#f7f7ef'),eyeColor=material('#5f4433'),accessoryMat=material('#202a38'),backpackMat=material('#1760ac');
+avatarBox(avatarBody,.045,.045,.014,-.075,1.64,-.151,eyeWhite,false);avatarBox(avatarBody,.045,.045,.014,.075,1.64,-.151,eyeWhite,false);
+avatarBox(avatarBody,.019,.026,.009,-.075,1.64,-.162,eyeColor,false);avatarBox(avatarBody,.019,.026,.009,.075,1.64,-.162,eyeColor,false);
+avatarBox(avatarBody,.055,.012,.012,0,1.545,-.154,accessoryMat,false);
+const glassesGroup=new THREE.Group();avatarBody.add(glassesGroup);
+for(const x of [-.075,.075]){avatarBox(glassesGroup,.075,.012,.012,x,1.69,-.17,accessoryMat,false);avatarBox(glassesGroup,.075,.012,.012,x,1.59,-.17,accessoryMat,false);avatarBox(glassesGroup,.012,.10,.012,x-.037,1.64,-.17,accessoryMat,false);avatarBox(glassesGroup,.012,.10,.012,x+.037,1.64,-.17,accessoryMat,false);}
+avatarBox(glassesGroup,.045,.012,.012,0,1.64,-.17,accessoryMat,false);
+const headphonesGroup=new THREE.Group();avatarBody.add(headphonesGroup);
+avatarBox(headphonesGroup,.055,.15,.075,-.18,1.64,0,accessoryMat,false);avatarBox(headphonesGroup,.055,.15,.075,.18,1.64,0,accessoryMat,false);avatarBox(headphonesGroup,.30,.035,.045,0,1.82,0,accessoryMat,false);
+const backpackGroup=new THREE.Group();avatarBody.add(backpackGroup);
+avatarBox(backpackGroup,.30,.40,.13,0,1.10,.17,backpackMat,false);avatarBox(backpackGroup,.045,.38,.045,-.13,1.11,.085,accessoryMat,false);avatarBox(backpackGroup,.045,.38,.045,.13,1.11,.085,accessoryMat,false);
+glassesGroup.visible=false;headphonesGroup.visible=false;backpackGroup.visible=false;
+avatarStyleTargets={eyes:eyeColor,glasses:glassesGroup,headphones:headphonesGroup,backpack:backpackGroup,backpackMaterial:backpackMat};
 playerAvatar.visible=false;gameHUD.applyOutfit();gameHUD.applyAvatar();
 function renderPlayer(dt,speed){
   const move=started&&walk.isLocked&&!seatedAt&&!pcOpen?speed:0;
