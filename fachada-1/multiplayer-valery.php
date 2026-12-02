@@ -407,7 +407,8 @@ const state = {
   extraAcc:false,
   heightScale:1,
   anim:'idle',
-  preferredGesture:'wave',\n  autoRotate:true
+  preferredGesture:'wave',
+  autoRotate:true
 };
 
 const scene = new THREE.Scene();
