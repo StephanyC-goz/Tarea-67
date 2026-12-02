@@ -40,7 +40,7 @@ let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
-let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',getActions:()=>{const points=[...campusActions,...stationPositions.map(s=>({id:'pc:'+s.floor+':'+s.id,kind:'pc',title:'Laboratorio · PC-'+String(s.id).padStart(2,'0'),x:s.x,z:s.z,floor:s.floor}))];if(building){for(let f=0;f<totalFloors;f++){points.push(...doorCandidates(building,f));points.push(...liftCandidates(building,f));for(const st of building.stairsByFloor(f)){points.push({id:'stairs:'+f+':'+st.xMin+':'+st.zTop,kind:'stairs',title:'Escalera',x:(st.xMin+st.xMax)/2,z:(st.zTop+st.zBottom)/2,floor:f});}}}return points;},onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value])});
+let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',getActions:()=>{const points=[...campusActions,...furnitureActions,...stationPositions.map(s=>({id:'pc:'+s.floor+':'+s.id,kind:'pc',title:'Laboratorio · PC-'+String(s.id).padStart(2,'0'),x:s.x,z:s.z,floor:s.floor}))];if(building){for(let f=0;f<totalFloors;f++){points.push(...doorCandidates(building,f));points.push(...liftCandidates(building,f));if(typeof building.stairsByFloor==='function')for(const st of building.stairsByFloor(f)){points.push({id:'stairs:'+f+':'+st.xMin+':'+st.zTop,kind:'stairs',title:'Escalera',x:(st.xMin+st.xMax)/2,z:(st.zTop+st.zBottom)/2,floor:f});}}}return points;},onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value])});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
@@ -259,7 +259,7 @@ function buildScene(scenario){
       facadeColor:app.facadeColor||'#988e83',signColor:app.signColor||'#1251cb'});
     frontZ=building.entry.frontZ;backZ=building.walkBounds.back;sideLeft=building.walkBounds.left;sideRight=building.walkBounds.right;
   }else makeGenericRoom();
-  campusActions=kind==='piramide'?buildingInteractions(building):[];setVisibility();currentFloor=0;makeFloorOptions();setFloor(0);resetCamera();
+  campusActions=kind==='piramide'?buildingInteractions(building):[];gameHUD.refreshMap();setVisibility();currentFloor=0;makeFloorOptions();setFloor(0);resetCamera();
   $('scene-title').textContent=scenario.name;
   $('status').textContent=kind==='piramide'?'Pirámide V10 proporcionada: salones y pasadizos proporcionados. E cerca del ascensor cambia de piso.':'Escenario preparado · Pulsa Empezar recorrido.';
 }
