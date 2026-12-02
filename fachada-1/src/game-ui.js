@@ -8,10 +8,13 @@ export const AVATAR_PALETTES=Object.freeze({
  pants:{navy:'#263b52',black:'#1b2430',gray:'#687386'},
  skin:{warm:'#d6a486',light:'#f0c6a5',deep:'#8d5b43'},
  hair:{brown:'#362b28',black:'#171717',blond:'#c99a45',blue:'#263b82'},
- shoes:{black:'#171a20',white:'#eef4ff',brown:'#694631'}
+ shoes:{black:'#171a20',white:'#eef4ff',brown:'#694631'},
+ face:{brown:'#5f4433',blue:'#4f7bb3',green:'#4d7d64'},
+ accessory:{none:'#000000',glasses:'#1f2937',headphones:'#374151'},
+ backpack:{none:'#000000',blue:'#1760ac',red:'#a83232',green:'#0c9c82'}
 });
-const AVATAR_DEFAULTS=Object.freeze({shirt:'blue',pants:'navy',skin:'warm',hair:'brown',shoes:'dark'});
-const AVATAR_LABELS=Object.freeze({shirt:'Camiseta',pants:'Pantalón',skin:'Tono de piel',hair:'Cabello',shoes:'Calzado'});
+const AVATAR_DEFAULTS=Object.freeze({shirt:'blue',pants:'navy',skin:'warm',hair:'brown',shoes:'black',face:'brown',accessory:'none',backpack:'none'});
+const AVATAR_LABELS=Object.freeze({shirt:'Camiseta',pants:'Pantalón',skin:'Tono de piel',hair:'Cabello',shoes:'Calzado',face:'Ojos y rostro',accessory:'Accesorios',backpack:'Mochila'});
 export function setAvatarStyle(session,category,value){
  if(!session||!Object.hasOwn(AVATAR_PALETTES,category)||!Object.hasOwn(AVATAR_PALETTES[category],value))return false;
  session.avatar??={...AVATAR_DEFAULTS};session.avatar[category]=value;return true;
