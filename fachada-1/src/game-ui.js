@@ -56,7 +56,8 @@ export function restoreProgress(raw){
  const s=newProgress();try{const p=typeof raw==='string'?JSON.parse(raw):raw;if(!p||typeof p!=='object')return s;
  if(Number.isInteger(p.credits))s.credits=Math.max(0,Math.min(999,p.credits));
  if(Array.isArray(p.items))s.items=p.items.filter(x=>ITEMS.includes(x)).slice(0,200);
- if(Array.isArray(p.transactions))s.transactions=p.transactions.filter(x=>x&&ALL_PRODUCT_NAMES.includes(x.name)&&Number.isInteger(x.price)&&x.price>0&&typeof x.date==='string').slice(-30);\n if(Array.isArray(p.unlocks))s.unlocks=p.unlocks.filter(x=>UNLOCK_KEYS.includes(x));
+ if(Array.isArray(p.transactions))s.transactions=p.transactions.filter(x=>x&&ALL_PRODUCT_NAMES.includes(x.name)&&Number.isInteger(x.price)&&x.price>0&&typeof x.date==='string').slice(-30);
+ if(Array.isArray(p.unlocks))s.unlocks=p.unlocks.filter(x=>UNLOCK_KEYS.includes(x));
  s.brochure=p.brochure===true;
  if(Array.isArray(p.completed))s.completed=new Set(p.completed.filter(x=>['network','code','orientation','pc:1','pc:2','pc:3','mp:1','mp:2','mp:3','tour','safety'].includes(x)));
  if(Array.isArray(p.visited))s.visited=new Set(p.visited.filter(x=>Number.isInteger(x)&&x>=0&&x<6));
