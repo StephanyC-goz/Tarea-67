@@ -7,9 +7,12 @@ on:
       - 'fachada-1/scripts/**'
       - 'fachada-1/package*.json'
       - 'fachada-1/*.php'
+      - 'fachada-1/api/**'
+      - 'fachada-1/config/**'
       - 'fachada-1/*.html'
       - 'fachada-1/*.md'
       - '.github/workflows/compilar-apoyo.yml'
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
@@ -19,6 +22,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/apoyo'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: fachada-1
@@ -29,14 +33,20 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: fachada-1/package-lock.json
-      - run: npm ci --no-audit --no-fund
-      - run: npm run check
-      - run: node --check src/game-ui.js && node --check src/recorrer.js && node --check src/world-map.js && node --check src/interaction-core.js
-      - name: Validar PHP
+      - name: Instalar dependencias bloqueadas
+        run: npm ci --no-audit --no-fund
+      - name: Ejecutar pruebas automatizadas
+        run: npm run check
+      - name: Verificar sintaxis JavaScript
         run: |
-          php -l recorrer.php
-          php -l multiplayer-valery.php
-      - run: npm run build
+          for file in src/*.js scripts/*.mjs; do
+            node --check "$file"
+          done
+      - name: Verificar sintaxis PHP en todo el proyecto
+        run: |
+          find . -type f -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+      - name: Compilar frontend de producción
+        run: npm run build
       - name: Publicar frontend compilado en apoyo
         run: |
           git config user.name 'github-actions[bot]'
