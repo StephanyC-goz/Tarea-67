@@ -17,32 +17,52 @@ const AVATAR_DEFAULTS=Object.freeze({shirt:'blue',pants:'navy',skin:'warm',hair:
 const AVATAR_LABELS=Object.freeze({shirt:'Camiseta',pants:'Pantalón',skin:'Tono de piel',hair:'Cabello',shoes:'Calzado',face:'Ojos y rostro',accessory:'Accesorios',backpack:'Mochila'});
 export function setAvatarStyle(session,category,value){
  if(!session||!Object.hasOwn(AVATAR_PALETTES,category)||!Object.hasOwn(AVATAR_PALETTES[category],value))return false;
+ const unlock=category+':'+value;
+ if(value!==AVATAR_DEFAULTS[category]&&!(session.unlocks||[]).includes(unlock))return false;
  session.avatar??={...AVATAR_DEFAULTS};session.avatar[category]=value;return true;
 }
 const ITEMS=['Agua','Jugo','Bebida fría','Galletas','Barra de cereal','Snack salado'];
 export const VIRTUAL_PRODUCTS=Object.freeze({
  drink:[{name:'Agua',price:2,icon:'💧',description:'Bebida virtual para recuperar energía.'},{name:'Jugo',price:3,icon:'🧃',description:'Jugo virtual de la máquina expendedora.'},{name:'Bebida fría',price:3,icon:'🥤',description:'Bebida virtual refrescante.'}],
- snack:[{name:'Galletas',price:2,icon:'🍪',description:'Snack virtual de la máquina expendedora.'},{name:'Barra de cereal',price:3,icon:'🍫',description:'Barra virtual para tu mochila.'},{name:'Snack salado',price:3,icon:'🥨',description:'Snack virtual salado.'}]
+ snack:[{name:'Galletas',price:2,icon:'🍪',description:'Snack virtual de la máquina expendedora.'},{name:'Barra de cereal',price:3,icon:'🍫',description:'Barra virtual para tu mochila.'},{name:'Snack salado',price:3,icon:'🥨',description:'Snack virtual salado.'}],
+ style:[
+  {name:'Camiseta violeta',price:6,icon:'👕',description:'Desbloquea una camiseta violeta para tu avatar.',unlock:{category:'shirt',value:'violet'}},
+  {name:'Pantalón negro',price:5,icon:'👖',description:'Desbloquea el estilo de pantalón negro.',unlock:{category:'pants',value:'black'}},
+  {name:'Tono de piel claro',price:4,icon:'🙂',description:'Desbloquea un tono de piel alternativo.',unlock:{category:'skin',value:'light'}},
+  {name:'Cabello rubio',price:5,icon:'💇',description:'Desbloquea el color de cabello rubio.',unlock:{category:'hair',value:'blond'}},
+  {name:'Calzado blanco',price:4,icon:'👟',description:'Desbloquea calzado blanco.',unlock:{category:'shoes',value:'white'}},
+  {name:'Ojos azules',price:3,icon:'👁️',description:'Desbloquea ojos azules.',unlock:{category:'face',value:'blue'}},
+  {name:'Lentes',price:6,icon:'🕶️',description:'Desbloquea lentes para el avatar.',unlock:{category:'accessory',value:'glasses'}},
+  {name:'Auriculares',price:6,icon:'🎧',description:'Desbloquea auriculares para el avatar.',unlock:{category:'accessory',value:'headphones'}},
+  {name:'Mochila azul',price:7,icon:'🎒',description:'Desbloquea una mochila azul.',unlock:{category:'backpack',value:'blue'}},
+  {name:'Mochila roja',price:7,icon:'🎒',description:'Desbloquea una mochila roja.',unlock:{category:'backpack',value:'red'}}
+ ]
 });
+const ALL_PRODUCT_NAMES=Object.values(VIRTUAL_PRODUCTS).flat().map(p=>p.name);
+const UNLOCK_KEYS=Object.values(VIRTUAL_PRODUCTS).flat().filter(p=>p.unlock).map(p=>p.unlock.category+':'+p.unlock.value);
 export function purchaseVirtual(session,product){
- const valid=Object.values(VIRTUAL_PRODUCTS).flat().some(p=>p.name===product?.name&&p.price===product?.price);
- if(!valid||!session||!Array.isArray(session.items)||session.items.length>=200||!Number.isInteger(session.credits)||session.credits<product.price)return false;
- session.credits-=product.price;session.items.push(product.name);
- session.transactions??=[];session.transactions.push({name:product.name,price:product.price,date:new Date().toISOString()});session.transactions=session.transactions.slice(-30);
+ const item=Object.values(VIRTUAL_PRODUCTS).flat().find(p=>p.name===product?.name&&p.price===product?.price);
+ if(!item||!session||!Array.isArray(session.items)||!Number.isInteger(session.credits)||session.credits<item.price)return false;
+ const unlock=item.unlock?item.unlock.category+':'+item.unlock.value:null;
+ if(unlock){session.unlocks??=[];if(session.unlocks.includes(unlock))return false;}
+ else if(session.items.length>=200)return false;
+ session.credits-=item.price;
+ if(unlock)session.unlocks.push(unlock);else session.items.push(item.name);
+ session.transactions??=[];session.transactions.push({name:item.name,price:item.price,date:new Date().toISOString()});session.transactions=session.transactions.slice(-30);
  return true;
 }
-export function newProgress(){return {credits:12,items:[],transactions:[],brochure:false,completed:new Set(),visited:new Set(),theme:'blue',outfit:'original',avatar:{...AVATAR_DEFAULTS},compact:true,card:false,daily:'',dailyCount:0};}
+export function newProgress(){return {credits:12,items:[],transactions:[],unlocks:[],brochure:false,completed:new Set(),visited:new Set(),theme:'blue',outfit:'original',avatar:{...AVATAR_DEFAULTS},compact:true,card:false,daily:'',dailyCount:0};}
 export function restoreProgress(raw){
  const s=newProgress();try{const p=typeof raw==='string'?JSON.parse(raw):raw;if(!p||typeof p!=='object')return s;
  if(Number.isInteger(p.credits))s.credits=Math.max(0,Math.min(999,p.credits));
  if(Array.isArray(p.items))s.items=p.items.filter(x=>ITEMS.includes(x)).slice(0,200);
- if(Array.isArray(p.transactions))s.transactions=p.transactions.filter(x=>x&&ITEMS.includes(x.name)&&Number.isInteger(x.price)&&x.price>0&&typeof x.date==='string').slice(-30);
+ if(Array.isArray(p.transactions))s.transactions=p.transactions.filter(x=>x&&ALL_PRODUCT_NAMES.includes(x.name)&&Number.isInteger(x.price)&&x.price>0&&typeof x.date==='string').slice(-30);\n if(Array.isArray(p.unlocks))s.unlocks=p.unlocks.filter(x=>UNLOCK_KEYS.includes(x));
  s.brochure=p.brochure===true;
  if(Array.isArray(p.completed))s.completed=new Set(p.completed.filter(x=>['network','code','orientation','pc:1','pc:2','pc:3','mp:1','mp:2','mp:3','tour','safety'].includes(x)));
  if(Array.isArray(p.visited))s.visited=new Set(p.visited.filter(x=>Number.isInteger(x)&&x>=0&&x<6));
  if(Object.hasOwn(THEMES,p.theme))s.theme=p.theme;
  if(['original','violet','mint','pink'].includes(p.outfit))s.outfit=p.outfit;
- if(p.avatar&&typeof p.avatar==='object')for(const category of Object.keys(AVATAR_PALETTES))if(Object.hasOwn(AVATAR_PALETTES[category],p.avatar[category]))s.avatar[category]=p.avatar[category];
+ if(p.avatar&&typeof p.avatar==='object')for(const category of Object.keys(AVATAR_PALETTES))if(Object.hasOwn(AVATAR_PALETTES[category],p.avatar[category])){s.avatar[category]=p.avatar[category];const unlock=category+':'+p.avatar[category];if(p.avatar[category]!==AVATAR_DEFAULTS[category]&&UNLOCK_KEYS.includes(unlock)&&!s.unlocks.includes(unlock))s.unlocks.push(unlock);}
  s.compact=p.compact!==false;s.card=p.card===true;s.daily=/^\d{4}-\d{2}-\d{2}$/.test(p.daily||'')?p.daily:'';s.dailyCount=Number.isInteger(p.dailyCount)?Math.max(0,Math.min(365,p.dailyCount)):0;
  }catch{}return s;
 }
