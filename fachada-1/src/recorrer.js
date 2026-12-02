@@ -30,7 +30,7 @@ const graphicsQuality=mountGraphicsQuality({container:document.querySelector('.w
 let frameSamples=0,lastFpsSample=0;
 let sceneRoot=new THREE.Group();world.add(sceneRoot);
 let furniture=new THREE.Group();sceneRoot.add(furniture);
-let building=null,doorOpen=false,kind='piramide',currentFloor=0,totalFloors=6;
+let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=new Set();const velocity=new THREE.Vector3();let started=false;
@@ -162,7 +162,7 @@ function resetCamera(){
     camera.position.set(0,1.68,frontZ+5.4);
     camera.rotation.set(0,0,0,'YXZ');
   }
-  $('status').textContent='Acércate a la entrada y pulsa E para abrir la puerta.';
+  $('status').textContent='La entrada está abierta: avanza hacia las puertas para ingresar.';
 }
 function setFloor(index){
   seatedAt=null;closePC();
@@ -174,7 +174,7 @@ function setFloor(index){
 function buildScene(scenario){
   world.remove(sceneRoot);sceneRoot=new THREE.Group();world.add(sceneRoot);
   furniture=new THREE.Group();sceneRoot.add(furniture);
-  items=[];doorOpen=false;stairRoute=null;seatedAt=null;closePC();
+  items=[];doorOpen=true;stairRoute=null;seatedAt=null;closePC();
   kind=scenario.kind||'piramide';W=kind==='piramide'?DEFAULT_PYRAMID_WIDTH:20;D=kind==='piramide'?DEFAULT_PYRAMID_DEPTH:12;H=kind==='piramide'?DEFAULT_LEVEL_HEIGHT:3.35;
   totalFloors=kind==='piramide'?6:1;
   const app=scenario.appearance||{};
@@ -188,7 +188,7 @@ function buildScene(scenario){
   if(kind==='piramide'){
     items=items.filter(object=>!isDefaultEntrancePerson(object,D)&&!isOldFrontExitSign(object,D));
     building=buildPiramideSENATI(sceneRoot,{width:W,depth:D,levelHeight:H,levels:totalFloors,mode:'recorrido',roofVisible:true,
-      facadeColor:app.facadeColor||'#afa59b',signColor:app.signColor||'#1251cb'});
+      facadeColor:app.facadeColor||'#988e83',signColor:app.signColor||'#1251cb'});
     frontZ=building.entry.frontZ;backZ=building.walkBounds.back;sideLeft=building.walkBounds.left;sideRight=building.walkBounds.right;
   }else makeGenericRoom();
   setVisibility();currentFloor=0;makeFloorOptions();setFloor(0);resetCamera();
@@ -255,7 +255,7 @@ function standFromPC(){
   if(!seatedAt)return;
   const s=seatedAt;seatedAt=null;closePC();
   camera.position.set(s.x+1.38,s.y+1.68,s.z+.84);
-  if(!canMove(camera.position.x,camera.position.z))camera.position.set(0,s.y+1.68,0);
+  if(!canMove(camera.position.x,camera.position.z))camera.position.set(0,s.y+1.68,s.y>1?5.5:0);
   velocity.set(0,0,0);
   $('sit-button').textContent='Sentarse (E)';$('pc-button').disabled=true;
   $('status').textContent='Te levantaste. Puedes seguir recorriendo el salón.';
@@ -374,7 +374,7 @@ function updateStairs(prevZ){
   }else camera.position.y=currentFloor*H+1.68;
 }
 function nearDoor(){return building?.entry && Math.hypot(camera.position.x-building.entry.x,camera.position.z-building.entry.z)<2.7 && currentFloor===0;}
-function toggleDoor(){if(!nearDoor()){$('status').textContent='Acércate a la entrada para usar la puerta.';return;}doorOpen=!doorOpen;building.setDoorOpen(doorOpen);$('status').textContent=doorOpen?'Puerta abierta. Puedes pasar.':'Puerta cerrada.';}
+function toggleDoor(){$('status').textContent='La puerta principal se mantiene abierta.';}
 const clock=new THREE.Clock();
 let currentAction='';
 function tick(){
@@ -400,7 +400,7 @@ function tick(){
     if(!seatedAt)updateStairs(oldZ);
     const door=nearbyClassroomDoor();
     const pc=nearbyStation();
-    const doorText=seatedAt?'Pulsa F para usar PC · E para levantarte':nearDoor()?'Pulsa E para '+(doorOpen?'cerrar':'abrir')+' la puerta':nearElevator()?'Pulsa E: ascensor hacia el siguiente piso':door?`Pulsa E para ${door.open?'cerrar':'abrir'} la puerta del aula`:pc?`Pulsa E para sentarte en PC-${String(pc.id).padStart(2,'0')}`:'';
+    const doorText=seatedAt?'Pulsa F para usar PC · E para levantarte':nearElevator()?'Pulsa E: ascensor hacia el siguiente piso':door?`Pulsa E para ${door.open?'cerrar':'abrir'} la puerta del aula`:pc?`Pulsa E para sentarte en PC-${String(pc.id).padStart(2,'0')}`:'';
     if(doorText!==currentAction){currentAction=doorText;$('walk-tooltip').textContent=doorText;$('walk-tooltip').classList.toggle('visible',!!doorText);}
     $('floor-indicator').textContent=`Piso ${currentFloor+1} / ${totalFloors}`;
   }
@@ -424,7 +424,7 @@ $('sit-button').addEventListener('click',()=>seatedAt?standFromPC():sitAtPC());
 $('pc-button').addEventListener('click',openPC);
 $('pc-close').addEventListener('click',closePC);
 $('scenario-select').addEventListener('change',e=>{if(walk.isLocked)walk.unlock();loadScene(e.target.value);});
-$('floor-select').addEventListener('change',e=>{if(walk.isLocked)walk.unlock();setFloor(Number(e.target.value));stairRoute=null;camera.position.set(0,currentFloor*H+1.68,0);camera.rotation.set(0,0,0,'YXZ');velocity.set(0,0,0);});
+$('floor-select').addEventListener('change',e=>{if(walk.isLocked)walk.unlock();setFloor(Number(e.target.value));stairRoute=null;camera.position.set(0,currentFloor*H+1.68,currentFloor?5.5*building.scaleZ||5.5:0);camera.rotation.set(0,0,0,'YXZ');velocity.set(0,0,0);});
 $('speed').addEventListener('input',e=>$('speed-value').textContent=e.target.value);
 $('sensitivity').addEventListener('input',e=>{walk.pointerSpeed=Number(e.target.value);$('sensitivity-value').textContent=e.target.value;});
 $('fov').addEventListener('input',e=>{camera.fov=Number(e.target.value);camera.updateProjectionMatrix();$('fov-value').textContent=e.target.value;});
@@ -450,3 +450,4 @@ window.addEventListener('blur',()=>{keys.clear();velocity.set(0,0,0);});
 function fit(){const w=host.clientWidth,h=host.clientHeight;if(w<2||h<2)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(fit).observe(host);window.addEventListener('resize',fit);
 initList().finally(()=>{fit();renderer.setAnimationLoop(tick);});
+

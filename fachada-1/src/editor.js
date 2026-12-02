@@ -47,7 +47,7 @@ const walkControls = new PointerLockControls(camera, renderer.domElement);
 const walkClock = new THREE.Clock();
 const walkKeys = { forward:false, backward:false, left:false, right:false, sprint:false };
 const walkSmooth=new THREE.Vector2();
-let walkDoorOpen=false,walkStairRoute=null;
+let walkDoorOpen=true,walkStairRoute=null;
 walkControls.pointerSpeed=.85;
 let walkMode = false;
 controls.enableDamping = true;
@@ -417,13 +417,13 @@ function makeRoom(){
     gridHelper=new THREE.GridHelper(Math.max(room.width,room.depth),Math.max(room.width,room.depth),0x8193a4,0xb8c7d6);
     gridHelper.position.y=.025;gridHelper.material.transparent=true;gridHelper.material.opacity=.10;roomGroup.add(gridHelper);gridHelper.visible=gridVisible;
     pyramidBuilding=buildPiramideSENATI(roomGroup,{width:room.width,depth:room.depth,levelHeight:room.height,levels:getFloors().length,
-      mode:appearance.pyramidView||'exterior',roofVisible:roofVisible,facadeColor:appearance.facadeColor||'#afa59b',signColor:appearance.signColor||'#1251cb'});
+      mode:appearance.pyramidView||'exterior',roofVisible:roofVisible,facadeColor:appearance.facadeColor||'#988e83',signColor:appearance.signColor||'#1251cb'});
     roofMesh=pyramidBuilding.roof;
     syncFloorControls();positionCamera();
     $('stage-dimensions').textContent=`${room.width.toFixed(1)} × ${room.depth.toFixed(1)} m · ${getFloors().length} plantas`;
     $('viewport-status').textContent='V10 · salones proporcionados, escaleras y ascensor · medidas editables, no plano técnico';
     if($('pyramid-shell-mode'))$('pyramid-shell-mode').value=appearance.pyramidView||'exterior';
-    if($('pyramid-facade-color'))$('pyramid-facade-color').value=appearance.facadeColor||'#afa59b';
+    if($('pyramid-facade-color'))$('pyramid-facade-color').value=appearance.facadeColor||'#988e83';
     if($('pyramid-sign-color'))$('pyramid-sign-color').value=appearance.signColor||'#1251cb';
     if($('pyramid-controls'))$('pyramid-controls').hidden=false;
     return;
@@ -1408,7 +1408,7 @@ $('pyramid-template').addEventListener('click',()=>{
   placed.forEach(o=>objectGroup.remove(o));placed=[];selectObject(null);currentScenarioId=null;
   room={width:DEFAULT_PYRAMID_WIDTH,depth:DEFAULT_PYRAMID_DEPTH,height:DEFAULT_LEVEL_HEIGHT};
   appearance={floorType:'concrete',floorColor:'#deddd8',wallColor:'#b0a69c',deskColor:'#1559a8',chairColor:'#202a38',
-    climate:'day',buildingPlan:'senati-pyramid',floorCount:6,pyramidView:'exterior',facadeColor:'#afa59b',signColor:'#1251cb',floors:Array.from({length:6},(_,i)=>({id:i+1,name:`Piso ${i+1}`,elevation:i*DEFAULT_LEVEL_HEIGHT,height:DEFAULT_LEVEL_HEIGHT,floorType:'concrete',floorColor:'#deddd8'}))};
+    climate:'day',buildingPlan:'senati-pyramid',floorCount:6,pyramidView:'exterior',facadeColor:'#988e83',signColor:'#1251cb',floors:Array.from({length:6},(_,i)=>({id:i+1,name:`Piso ${i+1}`,elevation:i*DEFAULT_LEVEL_HEIGHT,height:DEFAULT_LEVEL_HEIGHT,floorType:'concrete',floorColor:'#deddd8'}))};
   activeFloorIndex=0;roofVisible=true;gridVisible=false;
   $('opt-roof').checked=true;$('opt-grid').checked=false;
   $('auto-station').checked=false;$('auto-seat').checked=false;
@@ -1439,8 +1439,8 @@ let walkVisibilitySnapshot=null;
 function enterWalkMode(){
   if(walkMode&&walkControls.isLocked){walkControls.unlock();return;}
   savedOrbitView={position:camera.position.clone(),target:controls.target.clone()};
-  walkMode=true;controls.enabled=false;walkFloorIndex=0;walkOnStairs=false;walkStairRoute=null;walkSmooth.set(0,0);walkDoorOpen=false;
-  pyramidBuilding?.setDoorOpen?.(false);
+  walkMode=true;controls.enabled=false;walkFloorIndex=0;walkOnStairs=false;walkStairRoute=null;walkSmooth.set(0,0);walkDoorOpen=true;
+  pyramidBuilding?.setDoorOpen?.(true);
   walkVisibilitySnapshot=placed.map(o=>o.visible);
   placed.forEach(o=>o.visible=nearestFloorIndex(o.position.y)===0);
   if(appearance.buildingPlan==='senati-pyramid'){
@@ -1493,8 +1493,8 @@ document.addEventListener('keydown',e=>{
    e.preventDefault();
    const entry=pyramidBuilding?.entry,el=pyramidBuilding?.elevator;
    if(entry&&Math.hypot(camera.position.x-entry.x,camera.position.z-entry.z)<2.7&&walkFloorIndex===0){
-     walkDoorOpen=!walkDoorOpen;pyramidBuilding.setDoorOpen?.(walkDoorOpen);
-     $('viewport-status').textContent=walkDoorOpen?'Puerta principal abierta.':'Puerta principal cerrada.';
+     pyramidBuilding.setDoorOpen?.(true);
+     $('viewport-status').textContent='La puerta principal se mantiene abierta.';
    }else if(el&&Math.hypot(camera.position.x-el.x,camera.position.z-el.accessZ)<2.65){
      walkFloorIndex=(walkFloorIndex+1)%getFloors().length;
      walkStairRoute=null;
@@ -1827,3 +1827,4 @@ renderer.setAnimationLoop(()=>{
  if(!walkMode)controls.update();
  renderer.render(scene,camera);
 });
+
