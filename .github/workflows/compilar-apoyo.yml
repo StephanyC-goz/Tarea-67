@@ -31,7 +31,7 @@ jobs:
           cache-dependency-path: fachada-1/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run check
-      - run: node --check src/game-ui.js && node --check src/recorrer.js
+      - run: node --check src/game-ui.js && node --check src/recorrer.js && node --check src/world-map.js && node --check src/interaction-core.js
       - name: Validar PHP
         run: |
           php -l recorrer.php
