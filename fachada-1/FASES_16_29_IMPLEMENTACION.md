@@ -41,3 +41,6 @@ Este documento registra el alcance real de los cambios realizados en la rama `ap
 
 ## Reversión
 Los cambios están aislados en la rama `apoyo`. Para descartar esta continuación, vuelve a la rama estable que utilizabas antes; no es necesario borrar ramas ni hacer force push. No ejecutes instalaciones SQL destructivas sobre una base de datos existente.
+
+## Estado de compilación de esta revisión
+La compilación publicada por GitHub Actions que ya está presente en la rama corresponde a la integración del minimapa. Después se añadieron los cambios de tienda e historial; no hay una ejecución de CI posterior visible para confirmar que esos últimos cambios hayan pasado `npm run check` y `npm run build`. Por tanto, la tienda está incorporada en las fuentes y pruebas, pero no se debe asumir que `public/assets/` ya contiene esa última actualización. Antes de usarla en Laragon, ejecuta `npm ci`, `npm run check` y `npm run build` desde `fachada-1`.
