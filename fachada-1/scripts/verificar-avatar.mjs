@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {AVATAR_PALETTES,newProgress,restoreProgress,serializeProgress,setAvatarStyle} from '../src/game-ui.js';
+const session=newProgress();
+assert.equal(setAvatarStyle(session,'shirt','pink'),true);
+assert.equal(setAvatarStyle(session,'pants','gray'),true);
+assert.equal(setAvatarStyle(session,'skin','deep'),true);
+assert.equal(setAvatarStyle(session,'hair','blue'),true);
+assert.equal(setAvatarStyle(session,'shoes','white'),true);
+assert.equal(setAvatarStyle(session,'unknown','pink'),false);
+assert.equal(setAvatarStyle(session,'shirt','neon'),false);
+const restored=restoreProgress(serializeProgress(session));
+assert.deepEqual(restored.avatar,session.avatar);
+assert.deepEqual(Object.keys(restored.avatar).sort(),Object.keys(AVATAR_PALETTES).sort());
+const hostile=restoreProgress({avatar:{shirt:'url(javascript:alert(1))',pants:'not-a-color',skin:'warm'}});
+assert.equal(hostile.avatar.shirt,'blue');
+assert.equal(hostile.avatar.pants,'navy');
+assert.equal(hostile.avatar.skin,'warm');
+console.log('Personalización del avatar: categorías, validación y persistencia OK.');
