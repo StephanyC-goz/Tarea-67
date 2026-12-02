@@ -8,7 +8,7 @@ export const AVATAR_PALETTES=Object.freeze({
  pants:{navy:'#263b52',black:'#1b2430',gray:'#687386'},
  skin:{warm:'#d6a486',light:'#f0c6a5',deep:'#8d5b43'},
  hair:{brown:'#362b28',black:'#171717',blond:'#c99a45',blue:'#263b82'},
- shoes:{dark:'#17212f',white:'#e7edf4',red:'#8b2635'}
+ shoes:{black:'#171a20',white:'#eef4ff',brown:'#694631'}
 });
 const AVATAR_DEFAULTS=Object.freeze({shirt:'blue',pants:'navy',skin:'warm',hair:'brown',shoes:'dark'});
 const AVATAR_LABELS=Object.freeze({shirt:'Camiseta',pants:'Pantalón',skin:'Tono de piel',hair:'Cabello',shoes:'Calzado'});
