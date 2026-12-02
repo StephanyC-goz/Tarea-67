@@ -11,10 +11,11 @@ export const AVATAR_PALETTES=Object.freeze({
  shoes:{black:'#171a20',white:'#eef4ff',brown:'#694631'},
  face:{brown:'#5f4433',blue:'#4f7bb3',green:'#4d7d64'},
  accessory:{none:'#000000',glasses:'#1f2937',headphones:'#374151'},
- backpack:{none:'#000000',blue:'#1760ac',red:'#a83232',green:'#0c9c82'}
+ backpack:{none:'#000000',blue:'#1760ac',red:'#a83232',green:'#0c9c82'},
+ gesture:{wave:'#3176ed',clap:'#8b5cf6',dance:'#0c9c82',raise:'#d94894',cross:'#c084fc'}
 });
-const AVATAR_DEFAULTS=Object.freeze({shirt:'blue',pants:'navy',skin:'warm',hair:'brown',shoes:'black',face:'brown',accessory:'none',backpack:'none'});
-const AVATAR_LABELS=Object.freeze({shirt:'Camiseta',pants:'Pantalón',skin:'Tono de piel',hair:'Cabello',shoes:'Calzado',face:'Ojos y rostro',accessory:'Accesorios',backpack:'Mochila'});
+const AVATAR_DEFAULTS=Object.freeze({shirt:'blue',pants:'navy',skin:'warm',hair:'brown',shoes:'black',face:'brown',accessory:'none',backpack:'none',gesture:'wave'});
+const AVATAR_LABELS=Object.freeze({shirt:'Camiseta',pants:'Pantalón',skin:'Tono de piel',hair:'Cabello',shoes:'Calzado',face:'Ojos y rostro',accessory:'Accesorios',backpack:'Mochila',gesture:'Gestos y animaciones'});
 export function setAvatarStyle(session,category,value){
  if(!session||!Object.hasOwn(AVATAR_PALETTES,category)||!Object.hasOwn(AVATAR_PALETTES[category],value))return false;
  const unlock=category+':'+value;
@@ -44,7 +45,11 @@ export const VIRTUAL_PRODUCTS=Object.freeze({
   {name:'Auriculares',price:6,icon:'🎧',description:'Desbloquea auriculares para el avatar.',unlock:{category:'accessory',value:'headphones'}},
   {name:'Mochila azul',price:7,icon:'🎒',description:'Desbloquea una mochila azul.',unlock:{category:'backpack',value:'blue'}},
   {name:'Mochila roja',price:7,icon:'🎒',description:'Desbloquea una mochila roja.',unlock:{category:'backpack',value:'red'}},
-  {name:'Mochila verde',price:7,icon:'🎒',description:'Desbloquea una mochila verde.',unlock:{category:'backpack',value:'green'}}
+  {name:'Mochila verde',price:7,icon:'🎒',description:'Desbloquea una mochila verde.',unlock:{category:'backpack',value:'green'}},
+  {name:'Aplauso',price:4,icon:'👏',description:'Desbloquea el gesto de aplaudir.',unlock:{category:'gesture',value:'clap'}},
+  {name:'Baile',price:6,icon:'💃',description:'Desbloquea la animación de baile.',unlock:{category:'gesture',value:'dance'}},
+  {name:'Mano arriba',price:4,icon:'✋',description:'Desbloquea el gesto de levantar la mano.',unlock:{category:'gesture',value:'raise'}},
+  {name:'Cruzar brazos',price:4,icon:'🙅',description:'Desbloquea la animación de cruzar los brazos.',unlock:{category:'gesture',value:'cross'}}
  ]
 });
 const ALL_PRODUCT_NAMES=Object.values(VIRTUAL_PRODUCTS).flat().map(p=>p.name);
