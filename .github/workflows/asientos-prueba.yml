@@ -1,7 +1,7 @@
 name: Verificar asientos WebGL fase 3
 on:
   push:
-    branches: [prueba]
+    branches: [prueba, apoyo]
     paths:
       - 'fachada-1/src/interaction-core.js'
       - 'fachada-1/src/game-ui.js'
