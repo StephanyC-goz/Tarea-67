@@ -1,6 +1,7 @@
 import {CAREERS,dailyKey,dailyQuestion,awardDaily,guideStops,guideReached,awardTour,openSafety,boost} from './campus-education.js';
 import {drawWorldMap,collectMapPoints} from './world-map.js';
 // Fase 4. Progreso local de juego; no es dinero real ni un sistema de notas.
+// La tienda conserva el catálogo de las máquinas y registra compras locales sin tocar MySQL.
 export const THEMES=Object.freeze({blue:'#3176ed',violet:'#8b5cf6',mint:'#0c9c82',pink:'#d94894'});
 const ITEMS=['Agua','Jugo','Bebida fría','Galletas','Barra de cereal','Snack salado'];
 export const VIRTUAL_PRODUCTS=Object.freeze({
