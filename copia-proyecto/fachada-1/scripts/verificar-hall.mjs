@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildPiramideSENATI} from '../src/piramide-senati.js';
+import {buildingInteractions,createCampusSession,purchaseVirtual,toggleBrochure,VIRTUAL_PRODUCTS,openCampusAction,createViewTransition} from '../src/interaction-core.js';
+const ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+const model=buildPiramideSENATI(new THREE.Group(),{width:56,depth:38,levelHeight:3.8});
+assert.equal(model.interior.getObjectByName('Hall central SENATI · primer piso según fotos').userData.visualRevision,'ATRIO-R3');
+const actions=buildingInteractions(model);assert.equal(actions.filter(a=>a.kind==='vending').length,2);assert(actions.filter(a=>a.kind==='brochure').length>=2);assert(actions.filter(a=>a.kind==='activity').length>=2);assert(model.interior.getObjectByName('Atrio · porcelanato pulido de referencia'));
+const session=createCampusSession();assert(purchaseVirtual(session,VIRTUAL_PRODUCTS.drink[0]));assert.equal(session.credits,10);assert.equal(session.items[0],'Agua');assert(!purchaseVirtual(session,{price:99}));assert(toggleBrochure(session));assert(!toggleBrochure(session));
+let opened;const panel={open(...args){opened=args;}};openCampusAction(panel,session,{kind:'activity',activity:'network',title:'Reto'});opened[3](0);assert.equal(session.credits,13);openCampusAction(panel,session,{kind:'activity',activity:'network',title:'Reto'});opened[3](0);assert.equal(session.credits,13);
+const transition=createViewTransition(),cam=new THREE.PerspectiveCamera();transition.begin(cam);cam.position.x=3;assert(transition.sample(cam,.05).position.x<3);for(let i=0;i<8;i++)transition.sample(cam,.05);assert.equal(transition.sample(cam,.05),cam);console.log('Atrio: 2 máquinas, folletos, retos, créditos y transición OK.');

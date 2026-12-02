@@ -1,0 +1,157 @@
+import {boost} from './campus-education.js';
+import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES} from './game-ui.js';
+// Fase 3: interacción de proximidad, independiente de Three.js y del guardado del escenario.
+export function nearestInteraction(items,x,z,floor,feetY=null){
+ let best=null,bestScore=Infinity;
+ for(const item of items){
+  if(!item||item.floor!==floor||item.disabled)continue;
+  if(feetY!==null&&Number.isFinite(item.y)&&Math.abs(feetY-item.y)>1.05)continue;
+  const d=Math.hypot(x-item.x,z-item.z),range=item.range??1.8;
+  if(!Number.isFinite(d)||d>range)continue;
+  const score=d/range+(item.priority??0)*.08-(item.seatTop!==undefined?.20:0);
+  if(score<bestScore){best=item;bestScore=score;}
+ }
+ return best;
+}
+export function campusInteractions(root){
+ const result=[];if(!root)return result;
+ root.updateWorldMatrix(true,true);
+ root.traverse(o=>{
+  if(!o.isGroup)return;
+  const name=o.name||'';let kind,title,body;
+  if(name==='Banca de granito oscuro'){const p=o.getWorldPosition(o.position.clone()),yaw=o.rotation.y||0;for(const [i,offset] of [-1.1,0,1.1].entries())result.push({kind:'bench',title:'Sentarse · banca',x:p.x+Math.cos(yaw)*offset,y:p.y,z:p.z-Math.sin(yaw)*offset,yaw,floor:0,range:2.55,seatTop:p.y+.55,id:'exterior:'+p.x.toFixed(3)+':'+p.z.toFixed(3)+':'+i,object:o});return;}
+  else if(/Zona de seguridad|Señal de salida|Punto de reunión/i.test(name)){kind='info';title='Señalización del campus';body='Identifica los puntos de reunión y sigue las indicaciones del personal en una emergencia. Este recorrido es una simulación educativa, no un plano de evacuación certificado.';}
+  else if(/Gabinete rojo e hidrante|Papelera exterior|Caseta con puertas/i.test(name)){kind='info';title=name;body=/Gabinete/.test(name)?'Equipo de protección contra incendios. No lo manipules sin capacitación y autorización.':'Elemento de servicio del campus. Consulta al personal responsable antes de utilizarlo.';}
+  if(!kind)return;
+  const p=o.getWorldPosition(o.position.clone());
+  result.push({kind,title,body,x:p.x,y:p.y,z:p.z,yaw:o.rotation.y||0,floor:0,range:kind==='bench'?2.3:2.6,priority:kind==='bench'?1:2,object:o});
+ });
+ return result;
+}
+// Las bancas del hall V20 son bloques sin nombre. Leer las superficies reales, no añadir geometría.
+export function buildingInteractions(building){
+ if(!building)return [];const result=campusInteractions(building.campus?.root),hall=building.interior?.getObjectByName('Hall central SENATI · primer piso según fotos');if(!hall)return result;
+ hall.updateWorldMatrix(true,true);
+ const add=(kind,title,x,z)=>result.push({kind,title,x:x*(building.scaleX||1),z:z*(building.scaleZ||1),y:0,floor:0,range:2.1,id:'service:'+kind,priority:-1});add('reception','Orientación y carnet virtual',-5.1,7.1);add('safety','Reconocer señal de salida',-6.2,-.75);
+ for(const o of hall.userData.hallActions||[]){const p=o.getWorldPosition(o.position.clone()),action=o.userData.hallAction;result.push({...action,id:'hall-action:'+o.name,x:p.x,y:0,z:p.z,floor:0,range:2.0,priority:-1,object:o});}
+ const sx=building.scaleX||1,sz=building.scaleZ||1;
+ for(const o of hall.children){if(!o.isMesh)continue;const g=o.geometry?.parameters;if(!g)continue;const p=o.getWorldPosition(o.position.clone()),near=(a,b)=>Math.abs(a-b)<.035;
+  if(near(g.width,.49*sx)&&near(g.height,.07)&&near(g.depth,.48*sz)&&near(p.y,.465)){
+   const side=Math.sign(p.z);if(!near(Math.abs(p.z),9.62*sz))continue;
+   result.push({kind:'bench',title:'Sentarse · banca del hall',x:p.x,y:0,z:p.z,yaw:side>0?0:Math.PI,floor:0,range:2.35,seatTop:.50,id:'hall:'+p.x.toFixed(3)+':'+p.z.toFixed(3),object:o});
+  }else if(near(g.width,13.84*sx)&&near(g.height,.07)&&near(g.depth,.64*sz)&&near(p.y,.465)){
+   const count=Math.max(1,Math.floor(g.width/.8));for(let i=0;i<count;i++){const x=p.x-g.width/2+(i+.5)*g.width/count;result.push({kind:'bench',title:'Sentarse · banca azul',x,y:0,z:p.z,yaw:0,floor:0,range:2.3,seatTop:.50,id:'hall-blue:'+i,object:o});}
+  }
+ }return result;
+}
+export function chairInteraction(o,floor){const p=o.getWorldPosition(o.position.clone());return {kind:'chair',title:'Sentarse · silla',x:p.x,y:p.y,z:p.z,yaw:o.rotation.y-Math.PI/2,floor,range:2.25,seatTop:p.y+.62*Math.abs(o.scale.y),object:o};}
+export function seatOccupied(a,players){return players.some(p=>Math.abs(p.y-a.y)<1.2&&Math.hypot(p.x-a.x,p.z-a.z)<.52);}
+// ProximityPrompt: una única tarjeta flotante reutilizada. No añade mallas ni rayos por fotograma.
+export function createProximityPrompt(){
+ let el=null,last='';function hide(){if(el)el.hidden=true;}
+ function show(a,camera,canvas,{seated=false,blocked=false}={}){
+  if(!a||!canvas||blocked){hide();if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.className='senati-proximity-prompt';el.style.cssText='position:fixed;z-index:9000;pointer-events:none;transform:translate(-50%,-100%);display:flex;align-items:center;gap:12px;padding:11px 15px;background:#122033ee;color:white;border:2px solid #ffffffd9;border-radius:13px;box-shadow:0 5px 16px #0007;font:600 14px system-ui;white-space:nowrap';const key=document.createElement('b');key.textContent='E';key.style.cssText='display:grid;place-items:center;width:38px;height:38px;background:#eaf4ff;color:#172338;border:3px solid #3188ee;border-radius:50%;font-size:19px';const label=document.createElement('span');el.append(key,label);document.body.append(el);}
+  const label=seated?'Levantarse · Espacio':a.title||'Interactuar';if(last!==label){el.lastChild.textContent=label;last=label;el.animate?.([{opacity:.45,scale:'.92'},{opacity:1,scale:'1'}],{duration:170});}
+  camera.updateMatrixWorld();const point=camera.position.clone().set(a.x,(a.seatTop??a.y??camera.position.y-1.1)+.95,a.z);const local=point.clone().applyMatrix4(camera.matrixWorldInverse),p=point.project(camera),r=canvas.getBoundingClientRect();
+  const visible=!seated&&local.z<0&&Math.abs(p.x)<.92&&Math.abs(p.y)<.90&&p.z<1;
+  el.style.left=(visible?r.left+(p.x+1)*r.width/2:r.left+r.width/2)+'px';el.style.top=(visible?r.top+(1-p.y)*r.height/2:r.top+r.height*.87)+'px';el.hidden=false;el.style.display='flex';
+ }
+ return {show,hide:()=>{hide();if(el)el.style.display='none';}};
+}
+export function doorCandidates(building,floor){
+ if(!building)return [];
+ return (building.classroomDoors||[]).filter(d=>d.floor===floor).map(d=>({kind:'door',title:d.open?'Cerrar puerta del aula':'Abrir puerta del aula',x:d.x,z:d.z,floor,range:1.8,door:d}));
+}
+export function liftCandidates(building,floor){
+ return (building?.elevatorsByFloor?.(floor)||[]).map(lift=>({kind:'lift',title:'Elegir piso del ascensor',x:lift.x,z:lift.accessZ,floor,range:2.2,lift}));
+}
+export function floorChoices(count,current){
+ return Array.from({length:count},(_,i)=>({key:String(i+1),label:'Piso '+(i+1)+(i===current?' (actual)':''),value:i,disabled:i===current}));
+}
+export function doorCanToggle(door,x,z){
+ return !door.open||Math.abs(x-door.x)>door.halfWidth+.30||Math.abs(z-door.z)>.55;
+}
+export const COMPUTER_TASKS=Object.freeze([
+ {key:'1',label:'Fundamentos de redes',question:'¿Qué dispositivo conecta redes diferentes?',answers:['Router','Teclado','Monitor'],correct:0,detail:'Un router dirige paquetes entre redes.'},
+ {key:'2',label:'Programación',question:'¿Qué estructura permite repetir instrucciones?',answers:['Variable','Bucle','Comentario'],correct:1,detail:'Un bucle repite instrucciones mientras se cumpla una condición.'},
+ {key:'3',label:'Seguridad digital',question:'¿Cuál es la mejor práctica para una cuenta?',answers:['Compartir la clave','Reutilizar una contraseña','Usar contraseña única y segundo factor'],correct:2,detail:'Una contraseña única y el segundo factor reducen el riesgo de acceso no autorizado.'}
+]);
+// Panel de teclado: no necesita salir de pointer lock ni interrumpe la cámara del editor.
+export function createInteractionPanel(onChange=()=>{},storageKey=null){
+ let active=null,element=null,key=storageKey,session=key?loadProgress(key):createCampusSession();
+ function save(){saveProgress(key,session);}
+ function setProfile(next){close();key=next;session=loadProgress(key);}
+ function choose(choice){if(!active||choice.disabled)return;const cb=active.callback;close();cb(choice.value??choice.key);save();}
+ function ensure(){
+  if(element)return element;
+  installGameStyles();element=document.createElement('section');element.className='senati-game-panel';element.hidden=true;element.setAttribute('role','dialog');element.setAttribute('aria-label','Interacción del campus');element.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,90vw);max-height:80vh;overflow:auto;background:#10243b;color:#f2f7ff;border:1px solid #547fa8;border-radius:16px;padding:20px;box-shadow:0 18px 70px #0008;z-index:99999;font:15px/1.5 system-ui,sans-serif;';
+  document.body.append(element);return element;
+ }
+ function close(){if(!active)return false;active=null;if(element)element.hidden=true;save();onChange(false);return true;}
+ function open(title,body,choices=[],callback=()=>{},options={}){
+  active={choices,callback};const el=ensure();el.replaceChildren();el.style.setProperty('--accent',options.accent||THEMES[session.theme]||THEMES.blue);save();
+  const top=document.createElement('div');top.className='sw-panel-top';top.textContent='SENATI WORLD • '+(options.phone?'PHONE':'CAMPUS');const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='sw-close';closeButton.textContent='Q ×';closeButton.onclick=close;top.append(closeButton);el.append(top);
+  const h=document.createElement('h2');h.textContent=title;h.style.cssText='margin:0 0 10px;font-size:21px';el.append(h);
+  const p=document.createElement('p');p.textContent=body;el.append(p);
+  const choicesEl=document.createElement('div');if(options.phone)choicesEl.className='sw-phone-grid';for(const choice of choices){const row=document.createElement('button');row.type='button';row.className='sw-choice';row.disabled=!!choice.disabled;const k=document.createElement('span');k.className='sw-key';k.textContent=choice.key;const label=document.createElement('span');label.textContent=choice.label;row.append(k,label);row.onclick=()=>choose(choice);choicesEl.append(row);}el.append(choicesEl);
+  const hint=document.createElement('small');hint.textContent='Pulsa la tecla indicada · Q para cerrar';el.append(hint);el.hidden=false;onChange(true);
+ }
+ function handle(e){
+  if(!active)return false;
+  const key=String(e.key||'').toLowerCase();if(['h','i','j','k'].includes(key)){close();return false;}if(key==='escape'){close();return false;}
+  e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return true;
+  if(key==='q'){close();return true;}
+  const choice=active.choices.find(c=>c.key===key&&!c.disabled);
+  if(choice)choose(choice);
+  return true;
+ }
+ function campus(action){return openCampusAction({open},session,action);}
+ function computer(title='Computadora del aula'){
+  open(title,'Selecciona una actividad de aprendizaje.',COMPUTER_TASKS, key=>{
+   const task=COMPUTER_TASKS.find(t=>t.key===key);if(!task)return;
+   open(task.label,task.question,task.answers.map((label,i)=>({key:String(i+1),label,value:i})),i=>{
+    const id='pc:'+task.key,first=i===task.correct&&!session.completed.has(id);if(first){session.completed.add(id);session.credits+=3;interactionSound('reward');}save();open(i===task.correct?'Respuesta correcta':'Revisa tu respuesta',task.detail+(first?' · +3 créditos y 40 XP':''),[{key:'1',label:'Otra actividad'}],()=>computer(title));
+   });
+  });
+ }
+ return {open,close,handle,computer,campus,save,setProfile,get session(){return session;},get active(){return !!active;}};
+}
+
+// Rig articulado de asiento independiente de la animación de caminar.
+export function addSeatLeg(THREE,pivot,box,w,h,d,pants,shoe){
+ const normal=[...pivot.children],seat=new THREE.Group();pivot.add(seat);seat.visible=false;
+ box(seat,w,.37,d,0,-.185,0,pants);
+ const knee=new THREE.Group();knee.position.y=-.37;knee.rotation.x=-Math.PI/2;seat.add(knee);
+ box(knee,w*.94,.34,d*.94,0,-.17,0,pants);
+ box(knee,w+.035,.105,d+.10,0,-.36,-.045,shoe);
+ pivot.userData.seatLeg={normal,seat,knee};
+}
+export function poseSeatLeg(pivot,seated){
+ const rig=pivot.userData.seatLeg;if(!rig)return;
+ for(const o of rig.normal)o.visible=!seated;rig.seat.visible=seated;
+ if(seated){pivot.rotation.x=Math.PI/2;rig.knee.rotation.x=-Math.PI/2;}
+}
+
+export const VIRTUAL_PRODUCTS=Object.freeze({drink:[{name:'Agua',price:2},{name:'Jugo',price:3},{name:'Bebida fría',price:3}],snack:[{name:'Galletas',price:2},{name:'Barra de cereal',price:3},{name:'Snack salado',price:3}]});
+export function createCampusSession(){return newProgress();}
+export function purchaseVirtual(session,product){if(session.items.length>=200||!product||!Number.isInteger(product.price)||product.price<=0||session.credits<product.price)return false;session.credits-=product.price;session.items.push(product.name);return true;}
+export function toggleBrochure(session){session.brochure=!session.brochure;return session.brochure;}
+let audio=null;
+export function interactionSound(type='tap'){
+ try{if(typeof window==='undefined'||localStorage.getItem('senati-interaction-sound')==='off')return;const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;audio??=new Audio();if(audio.state==='suspended')audio.resume().catch(()=>{});
+ const notes={tap:[560],sit:[540,380],stand:[380,620],lift:[440,660],buy:[440,660,880],error:[180,160],reward:[523,659,784],paper:[820,620],camera:[420]}[type]||[560];notes.forEach((hz,i)=>{const osc=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+i*.08;osc.type='sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(.055,start+.012);gain.gain.exponentialRampToValueAtTime(.001,start+.095);osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+.1);});}catch{}
+}
+export function createViewTransition(){let from=null,t=0;return {begin(camera){from=camera.clone();t=0;},clear(){from=null;},sample(camera,dt){if(!from)return camera;t+=Math.min(.05,Math.max(0,dt));const f=Math.min(1,t/.28);if(f===1){from=null;return camera;}const k=f*f*(3-2*f);const result=camera.clone();result.position.lerpVectors(from.position,camera.position,k);result.quaternion.copy(from.quaternion).slerp(camera.quaternion,k);result.updateMatrixWorld();return result;}};}
+const TASKS={network:{q:'¿Qué dispositivo conecta redes diferentes?',answers:['Router','Monitor','Teclado'],correct:0},code:{q:'¿Qué estructura repite instrucciones?',answers:['Comentario','Bucle','Variable'],correct:1},orientation:{q:'¿Qué debes seguir al evacuar?',answers:['Las señales y al personal','Los rumores','El ascensor'],correct:0}};
+export function openCampusAction(panel,session,a){
+ const stock=()=> 'Créditos virtuales: '+session.credits+' · Mochila: '+(session.items.join(', ')||'vacía')+(session.brochure?' · Folleto ETI':'');
+ if(a.kind==='reception'){panel.open('Orientación SENATI','Solicita un carnet virtual de la simulación o abre el teléfono (H) para consultar el tour y las especialidades.',[{key:'1',label:'Activar carnet virtual'}],()=>{session.card=true;interactionSound('reward');panel.open('Carnet activado','Consulta tu carnet con la tecla 1. No es una credencial oficial.');});return true;}
+ if(a.kind==='safety'){panel.open('Seguridad del campus','Reconoce la señalización y sigue al personal. Abre Tablet ETI (3) y selecciona Simulacro de seguridad para practicar el protocolo.');return true;}
+ if(a.kind==='vending'){const products=VIRTUAL_PRODUCTS[a.machine];if(!products)return false;interactionSound('tap');panel.open(a.title,stock()+' · No se usa dinero real.',products.map((p,i)=>({key:String(i+1),label:p.name+' · '+p.price+' créditos',value:i,disabled:session.credits<p.price})),i=>{
+  const p=products[i];if(purchaseVirtual(session,p)){interactionSound('buy');a.use?.();panel.open('¡Producto entregado!',p.name+' se añadió a tu mochila. '+stock(),[{key:'1',label:'Usar producto',value:1}],()=>{const n=session.items.indexOf(p.name);if(n>=0){session.items.splice(n,1);boost(session);}interactionSound('tap');panel.open('Producto utilizado',stock());});}else{interactionSound('error');panel.open('Créditos insuficientes',stock());}
+ });return true;}
+ if(a.kind==='brochure'){const held=toggleBrochure(session);a.use?.(held);interactionSound('paper');panel.open(held?'Folleto recogido':'Folleto devuelto',stock());return true;}
+ if(a.kind==='activity'){const task=TASKS[a.activity];if(!task)return false;panel.open(a.title,task.q,task.answers.map((label,i)=>({key:String(i+1),label,value:i})),i=>{
+  const correct=i===task.correct,first=correct&&!session.completed.has(a.activity);if(first){session.completed.add(a.activity);session.credits+=3;}interactionSound(correct?'reward':'error');panel.open(correct?'¡Reto superado!':'Intenta otra vez',(first?'+3 créditos. ':correct?'Reto ya completado. ':'Revisa tu respuesta. ')+stock(),[{key:'1',label:'Volver'}],()=>openCampusAction(panel,session,a));});return true;}
+ return false;
+}

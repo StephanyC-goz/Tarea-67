@@ -1,0 +1,57 @@
+name: Verificar y compilar SENATI WORLD en prueba
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/src/**'
+      - 'fachada-1/scripts/**'
+      - 'fachada-1/*.php'
+      - 'fachada-1/*.html'
+      - 'fachada-1/package*.json'
+      - 'fachada-1/vite.config.js'
+      - '.github/workflows/compilar-prueba.yml'
+permissions:
+  contents: write
+concurrency:
+  group: senati-prueba-build
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/prueba'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: fachada-1/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: node --check src/recorrer.js && node --check src/editor.js
+      - name: Validar sintaxis PHP y JavaScript multijugador
+        run: |
+          php -l index.php
+          php -l recorrer.php
+          php -l multiplayer-valery.php
+          python - <<'PY'
+          import re, pathlib
+          s=pathlib.Path('multiplayer-valery.php').read_text()
+          a=re.search(r'<script type="module">(.*?)</script>',s,re.S).group(1)
+          # PHP puede insertar expresiones en el módulo, por lo que se valida mediante Vite
+          # el módulo externo y mediante PHP el contenedor.
+          if '<?' not in a: pathlib.Path('/tmp/senati-multiplayer.mjs').write_text(a)
+          PY
+          if test -f /tmp/senati-multiplayer.mjs; then node --check /tmp/senati-multiplayer.mjs; fi
+      - run: npm run build
+      - name: Publicar recursos compilados solo en prueba
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f public/assets
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Compilar frontend SENATI WORLD"
+          git push origin HEAD:refs/heads/prueba
