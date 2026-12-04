@@ -77,6 +77,10 @@ El comando `npm run check` incluye las pruebas históricas y las nuevas verifica
 - Se ejecutó una comprobación funcional sobre `world-map.js`: filtro por planta, coordenadas y proyección.
 - Se comprobaron 24 condiciones estáticas de seguridad del proyecto.
 
+**Correcciones de integración añadidas después de revisar los registros de CI:**
+- `src/interaction-core.js` vuelve a exportar `VIRTUAL_PRODUCTS` y `purchaseVirtual`, que el verificador del atrio importa desde ese módulo.
+- `scripts/verificar-asientos-webgl.mjs` abre el menú de pausa desde el control visible del HUD para evitar que la prueba dependa del foco del teclado cuando Chromium libera Pointer Lock.
+
 **Pendiente de ejecutar en un entorno completo:**
 - `npm ci`, `npm run check` y `npm run build`.
 - `scripts/verificar-webgl.mjs` y `scripts/verificar-asientos-webgl.mjs` con Chromium/SwiftShader.
@@ -89,7 +93,7 @@ No se debe declarar que estas pruebas pendientes han pasado sin resultados verif
 
 - El workflow `.github/workflows/compilar-apoyo.yml` se amplió para instalar dependencias bloqueadas, ejecutar `npm run check`, comprobar sintaxis JS, revisar sintaxis de todos los PHP y compilar con Vite. Si la ejecución se activa y pasa, publica `public/assets` en `apoyo`.
 - Los workflows de WebGL y asientos incluyen la rama `apoyo`.
-- Los cambios están aislados en `apoyo`; `main` no se modificó. Como no hay ejecución de CI visible posterior a estos commits, no se afirma que `public/assets/` ya contenga la última compilación. Debe generarse antes de probar el proyecto en Laragon.
+- Los cambios están aislados en `apoyo`; `main` no se modificó. Los registros previos mostraron fallos en la exportación del catálogo virtual y en la prueba automatizada del menú de pausa; ambos puntos se corrigieron en los commits posteriores. Aún falta una nueva ejecución de CI sobre esos commits, por lo que no se afirma que `public/assets/` ya contenga la última compilación. Debe generarse antes de probar el proyecto en Laragon.
 
 ## 28. Criterios de calidad
 
@@ -100,11 +104,14 @@ Los botones añadidos están conectados a acciones reales: vista previa, confirm
 ### Archivos modificados
 
 - `fachada-1/src/game-ui.js`
+- `fachada-1/src/interaction-core.js`
 - `fachada-1/src/recorrer.js`
 - `fachada-1/src/world-map.js`
 - `fachada-1/multiplayer-valery.php`
 - `fachada-1/package.json`
 - `fachada-1/scripts/verificar-avatar.mjs`
+- `fachada-1/scripts/verificar-hall.mjs`
+- `fachada-1/scripts/verificar-asientos-webgl.mjs`
 - `fachada-1/scripts/verificar-tienda.mjs`
 - `fachada-1/scripts/verificar-seguridad.mjs`
 - `fachada-1/scripts/verificar-asientos-webgl.mjs`
