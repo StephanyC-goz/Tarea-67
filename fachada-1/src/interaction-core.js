@@ -1,5 +1,6 @@
 import {boost} from './campus-education.js';
 import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES,VIRTUAL_PRODUCTS,purchaseVirtual} from './game-ui.js';
+export {VIRTUAL_PRODUCTS,purchaseVirtual};
 // Fase 3: interacción de proximidad, independiente de Three.js y del guardado del escenario.
 export function nearestInteraction(items,x,z,floor,feetY=null){
  let best=null,bestScore=Infinity;
