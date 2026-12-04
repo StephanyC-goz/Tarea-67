@@ -114,7 +114,6 @@ Los botones añadidos están conectados a acciones reales: vista previa, confirm
 - `fachada-1/scripts/verificar-asientos-webgl.mjs`
 - `fachada-1/scripts/verificar-tienda.mjs`
 - `fachada-1/scripts/verificar-seguridad.mjs`
-- `fachada-1/scripts/verificar-asientos-webgl.mjs`
 - `.github/workflows/compilar-apoyo.yml`
 - `.github/workflows/asientos-prueba.yml`
 - `.github/workflows/webgl-prueba.yml`
