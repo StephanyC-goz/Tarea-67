@@ -13,7 +13,7 @@ const protectedFiles={
   "database/schema.sql": "564e5de84e15d081860b6487aa25d41e4c331722",
   "database/upgrade-v2.sql": "59b1008169401be24f4f9bc9e28fe75f89251a48",
   "database/usuarios.sql": "cdec1682b1212624c7010e054b36cfdeff236124",
-  "index.php": "97889a5097ce6dce32890d4728d5a29ce5cf4f46",
+  "index.php": "d36e80fa100225a89c7063182a4e91e955f3c4c3",
   "login.php": "b73a341c7ce0c056455f89f8b83d5f6d9c8938bf",
   "logout.php": "ff56d93a2d7eda27d1a99f34f2eff6cccbf1a0d1",
   "recorrer.php": "76f157215afb046ff6bd98b17b9c5fae665eb7bc",
