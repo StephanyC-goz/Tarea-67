@@ -13,7 +13,7 @@ try{
  const seats=await page.evaluate(()=>window.__seatTest.seats);
  await page.locator('#start-walk').click();await page.waitForFunction(()=>window.__seatTest.locked,{},{timeout:10000});
  await page.locator('.senati-game-ui').waitFor({state:'visible'});
- await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'SENATI Phone'}).waitFor();
+ await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'Tablet ETI'}).waitFor();
  await page.screenshot({path:'webgl-phone.png',timeout:60000});
  await page.keyboard.press('1');await page.locator('.senati-game-panel h2').filter({hasText:'Mi mochila'}).waitFor();
  await page.keyboard.press('0');await page.keyboard.press('3');await page.locator('.senati-game-panel h2').filter({hasText:'Personalización'}).waitFor();
