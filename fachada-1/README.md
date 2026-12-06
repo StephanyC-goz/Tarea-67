@@ -61,6 +61,10 @@ El progreso educativo se guarda localmente en el navegador por modo/perfil. Las 
 
 Las copias de respaldo de fuentes originales se encuentran en `../_respaldo_jose/`; no son código activo. Las demás ramas no se modifican.
 
+## Protección de arquitectura y auditoría
+
+La línea base y las limitaciones verificadas están documentadas en [FASE_00_AUDITORIA.md](FASE_00_AUDITORIA.md). Los siete archivos arquitectónicos protegidos se comparan byte por byte con `../_respaldo_jose/fachada-1/src/` mediante `scripts/verificar-integridad-arquitectura.mjs`, incluido al inicio de `npm run check`. Si esta prueba falla, no se debe publicar la fase hasta revisar la diferencia.
+
 ## Evolución
 
 Consulta [EVOLUCION_R11.md](EVOLUCION_R11.md) y los documentos de fases para el alcance de las funciones existentes.
