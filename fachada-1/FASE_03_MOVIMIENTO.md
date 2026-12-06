@@ -1,8 +1,8 @@
 # SENATI WORLD — Fase 3: movimiento, física y cámara
 
 ## Alcance implementado
-- Se conserva el sistema de movimiento actual, aceleración, salto, agachado, escaleras y subpasos de colisión.
-- movementVector ahora combina teclado y entrada analógica sin exceder la velocidad diagonal.
+- Se conserva intacto src/movement-core.js, incluido su hash de integridad.
+- Un adaptador independiente gamepadMovementVector combina teclado y entrada analógica sin exceder la velocidad diagonal.
 - gamepad-controls.js detecta mandos compatibles con Gamepad API y admite conexión/desconexión en caliente.
 - Zona muerta para evitar drift y suavizado del stick derecho para mirar.
 - Integración en recorrido individual, recorrido del editor y multijugador.
@@ -21,6 +21,6 @@
 - Start / Options: menú de pausa.
 
 ## Validación
-- scripts/verificar-gamepad.mjs prueba zona muerta, ejes, botones, flancos, desconexión y combinación con teclado.
+- scripts/verificar-gamepad.mjs prueba zona muerta, ejes, botones, flancos, desconexión y combinación teclado/mando.
 - npm run check y npm run build.
 - La comprobación física final debe realizarse con un mando USB o Bluetooth conectado.

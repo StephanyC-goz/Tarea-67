@@ -9,7 +9,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { createSceneModel } from './scene-models.js';
 import { createAvatarRig } from './avatar-core.js';
 import { loadAvatarProfile } from './avatar-profile.js';
-import { createGamepadController } from './gamepad-controls.js';
+import { createGamepadController, gamepadMovementVector } from './gamepad-controls.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
 import {mountMobileControls,isTouchDevice} from './mobile-controls.js';
 import {mountGraphicsQuality,renderEnhanced,applyVisualClimate,enableWorldWeather} from './calidad-grafica.js';
@@ -464,7 +464,7 @@ function tick(){
   const dt=Math.min(clock.getDelta(),.045),gamepadState=gamepad.update(dt,{enabled:started&&walkActive()&&!pcOpen&&!interactPanel.active&&!isTyping({target:document.activeElement})});let moved=0;
   if(started&&walkActive()&&!pcOpen&&!interactPanel.active){
     const speed=seatedAt||restSeat?0:Math.min(6,Number($('speed').value))*(crouched?.45:(keys.has('shift')||gamepadState?.buttons.run)?1.55:1)*speedBoost(interactPanel.session);
-    const target=movementVector(keys,camera.rotation.y,speed,gamepadState?{x:gamepadState.moveX,y:gamepadState.moveY}:null);
+    const target=gamepadMovementVector(keys,camera.rotation.y,speed,gamepadState?{x:gamepadState.moveX,y:gamepadState.moveY}:null);
     velocity.x=damp(velocity.x,target.x,target.x===0?30:18,dt);
     velocity.z=damp(velocity.z,target.z,target.z===0?30:18,dt);
     if(Math.abs(velocity.x)<.015)velocity.x=0;if(Math.abs(velocity.z)<.015)velocity.z=0;

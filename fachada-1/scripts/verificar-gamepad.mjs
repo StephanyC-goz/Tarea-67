@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { createGamepadController, normalizeGamepadAxis, readGamepadState } from '../src/gamepad-controls.js';
-import { movementKeys, movementVector } from '../src/movement-core.js';
+import { createGamepadController, normalizeGamepadAxis, readGamepadState, gamepadMovementVector } from '../src/gamepad-controls.js';
+import { movementKeys } from '../src/movement-core.js';
 assert.equal(normalizeGamepadAxis(.1),0);
 assert.equal(normalizeGamepadAxis(-.1),0);
 assert(Math.abs(normalizeGamepadAxis(.59)-.5)<1e-9);
@@ -21,8 +21,8 @@ buttons[0].pressed=false;controller.update(1/60,{enabled:true});buttons[0].press
 assert.equal(actions.filter(x=>x==='jump').length,2);
 assert.equal(controller.update(1/60,{enabled:false}),null);
 pads=[];controller.update(1/60,{enabled:true});assert.equal(controller.connected,false);assert.deepEqual(statuses,[true,false]);
-const keys=movementKeys();const analog=movementVector(keys,0,1,{x:.6,y:-.8});
+const keys=movementKeys();const analog=gamepadMovementVector(keys,0,1,{x:.6,y:-.8});
 assert(Math.abs(analog.x-.6)<1e-8&&Math.abs(analog.z+.8)<1e-8);
-keys.add({code:'KeyW',key:'w'});const combined=movementVector(keys,0,1,{x:.6,y:0});
+keys.add({code:'KeyW',key:'w'});const combined=gamepadMovementVector(keys,0,1,{x:.6,y:0});
 assert(Math.hypot(combined.x,combined.z)<=1.000001);
 console.log('Gamepad: zona muerta, sticks analógicos, botones, flancos, desconexión y mezcla teclado/mando OK.');

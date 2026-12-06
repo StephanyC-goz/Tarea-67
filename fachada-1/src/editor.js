@@ -4,7 +4,7 @@ import {submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import { createAvatarRig } from './avatar-core.js';
 import { loadAvatarProfile } from './avatar-profile.js';
-import { createGamepadController } from './gamepad-controls.js';
+import { createGamepadController, gamepadMovementVector } from './gamepad-controls.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
 import {advanceJump,damp,gameKey,movementKeys,movementVector,sweepAxes,stairBase,isTyping} from './movement-core.js';
@@ -1815,7 +1815,7 @@ renderer.setAnimationLoop(()=>{
    if(editorRest||editorPanel.active){walkRender(dt,0);}else{
    const frameStart=camera.position.clone();
    const speed=(walkCrouch?2.2:(walkKeys.sprint||gamepadState?.buttons.run)?8.0:5.2)*speedBoost(editorPanel.session);
-   const target=movementVector(editorKeys,camera.rotation.y,speed,gamepadState?{x:gamepadState.moveX,y:gamepadState.moveY}:null);
+   const target=gamepadMovementVector(editorKeys,camera.rotation.y,speed,gamepadState?{x:gamepadState.moveX,y:gamepadState.moveY}:null);
    walkSmooth.x=damp(walkSmooth.x,target.x,target.x===0?30:18,dt);
    walkSmooth.y=damp(walkSmooth.y,target.z,target.z===0?30:18,dt);
    if(Math.abs(walkSmooth.x)<.015)walkSmooth.x=0;if(Math.abs(walkSmooth.y)<.015)walkSmooth.y=0;

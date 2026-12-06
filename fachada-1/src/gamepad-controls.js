@@ -1,3 +1,17 @@
+import { movementVector } from './movement-core.js';
+
+export function gamepadMovementVector(keys,yaw,speed,analog=null) {
+  if (!analog) return movementVector(keys,yaw,speed);
+  const keyboard=movementVector(keys,yaw,1);
+  const ax=Math.max(-1,Math.min(1,Number(analog.x)||0));
+  const az=Math.max(-1,Math.min(1,Number(analog.y)||0));
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const x=keyboard.x+ax*c+az*s;
+  const z=keyboard.z-ax*s+az*c;
+  const length=Math.max(1,Math.hypot(x,z));
+  return {x:x*speed/length,z:z*speed/length};
+}
+
 export function normalizeGamepadAxis(value, deadzone = .18) {
   const axis = Number.isFinite(Number(value)) ? Math.max(-1, Math.min(1, Number(value))) : 0;
   const zone = Math.max(0, Math.min(.5, Number(deadzone) || 0));

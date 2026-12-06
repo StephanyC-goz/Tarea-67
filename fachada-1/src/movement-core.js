@@ -25,11 +25,9 @@ export function movementKeys(){
  const down=new Map();
  return {add(e){down.set(e.code||gameKey(e),gameKey(e));},delete(e){down.delete(e.code||gameKey(e));},clear(){down.clear();},has(k){return [...down.values()].includes(k);}};
 }
-export function movementVector(keys,yaw,speed,analog=null){
- const ax=Math.max(-1,Math.min(1,Number(analog?.x)||0));
- const az=Math.max(-1,Math.min(1,Number(analog?.y)||0));
- const x=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))+ax;
- const z=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))+az;
+export function movementVector(keys,yaw,speed){
+ const x=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
+ const z=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
  const n=Math.max(1,Math.hypot(x,z)),c=Math.cos(yaw),s=Math.sin(yaw);
  return {x:(x*c+z*s)*speed/n,z:(-x*s+z*c)*speed/n};
 }
