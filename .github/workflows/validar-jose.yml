@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   verify:
-    name: Pruebas, compilación y WebGL
+    name: Pruebas, gráficos e interacciones
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: fachada-1
@@ -55,10 +55,18 @@ jobs:
         run: |
           find . -path './node_modules' -prune -o -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
 
-      - name: Compilar frontend
+      - name: Compilar frontend de producción
         run: npm run build
 
-      - name: Instalar Playwright para pruebas WebGL
+      - name: Guardar frontend compilado de producción
+        uses: actions/upload-artifact@v4
+        with:
+          name: senati-world-jose-build
+          path: fachada-1/public/assets/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Instalar Playwright para pruebas de navegador
         run: npm install --no-save --package-lock=false playwright@1.51.1
 
       - name: Instalar Chromium y dependencias
@@ -67,20 +75,18 @@ jobs:
       - name: Probar renderizado WebGL y perfiles gráficos
         run: node scripts/verificar-webgl.mjs
 
-      - name: Guardar capturas WebGL
+      - name: Compilar modo de prueba de interacciones
+        run: VITE_SEAT_TEST=1 npm run build
+
+      - name: Probar recorrido, HUD y asientos reales
+        run: node scripts/verificar-asientos-webgl.mjs
+
+      - name: Guardar capturas de navegador
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: senati-world-jose-webgl
+          name: senati-world-jose-browser-tests
           path: |
             fachada-1/webgl-*.png
           if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Guardar frontend compilado como artefacto de prueba
-        uses: actions/upload-artifact@v4
-        with:
-          name: senati-world-jose-build
-          path: fachada-1/public/assets/
-          if-no-files-found: error
           retention-days: 7
