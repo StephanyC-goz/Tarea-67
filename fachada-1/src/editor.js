@@ -4,6 +4,7 @@ import {submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import { createAvatarRig } from './avatar-core.js';
 import { loadAvatarProfile } from './avatar-profile.js';
+import { createGamepadController } from './gamepad-controls.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
 import {advanceJump,damp,gameKey,movementKeys,movementVector,sweepAxes,stairBase,isTyping} from './movement-core.js';
@@ -116,7 +117,7 @@ function walkRender(dt,speed){
   }
   if(walkThird&&editorRest){walkViewCamera.position.copy(editorRest.position);walkViewCamera.position.y+=.4;walkViewCamera.lookAt(camera.position);walkAvatar.visible=walkViewCamera.position.distanceTo(camera.position)>.65;}
   const status=$('walk-motion-state');
-  if(status){const label=editorRest?'Sentado':!walkGrounded()?'En el aire':walkCrouch?'Agachado':speed>.15?(walkKeys.sprint?'Corriendo':'Caminando'):'En reposo';if(status.textContent!==label)status.textContent=label;}
+  if(status){const label=editorRest?'Sentado':!walkGrounded()?'En el aire':walkCrouch?'Agachado':speed>.15?(speed>6?'Corriendo':'Caminando'):'En reposo';if(status.textContent!==label)status.textContent=label;}
 }controls.enableDamping = true;
 controls.dampingFactor = .07;
 controls.maxPolarAngle = Math.PI * .49;
@@ -1580,6 +1581,26 @@ function editorInteract(){
  }
  if(!editorPanel.campus(a))editorPanel.open(a.title,a.body||'Reconoce esta señal de seguridad y sigue las indicaciones del personal. El escenario es una simulación didáctica.');
 }
+const walkGamepad=createGamepadController({
+ onAction(action){
+  if(!walkMode||!walkControls.isLocked)return;
+  if(action==='jump'){
+   if(editorRest){editorInteract();return;}
+   if(walkGrounded()&&!walkOnStairs&&!walkStairRoute&&walkJumpLimit()>.15){walkCrouch=false;walkVy=4.4;}
+  }else if(action==='crouch'){if(walkGrounded()&&!editorRest)walkCrouch=!walkCrouch;}
+  else if(action==='interact')editorInteract();
+  else if(action==='camera'){editorTransition.begin(walkViewCamera);interactionSound('camera');walkThird=!walkThird;walkRefreshHUD();}
+  else if(action==='phone')window.dispatchEvent(new KeyboardEvent('keydown',{key:'h',code:'KeyH',bubbles:true}));
+  else if(action==='pause')window.dispatchEvent(new KeyboardEvent('keydown',{key:'F2',code:'F2',bubbles:true}));
+ },
+ onLook(x,y,dt){
+  if(!walkMode||!walkControls.isLocked||editorPanel.active)return;
+  const sensitivity=walkControls.pointerSpeed||1;
+  camera.rotation.y-=x*dt*2.35*sensitivity;
+  camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-y*dt*1.8*sensitivity,-1.45,1.45);
+ }
+});
+walkControls.addEventListener('unlock',()=>walkGamepad.reset());
 document.addEventListener('keydown',e=>{
  if(editorPanel.handle(e))return;
  if(walkMode&&walkControls.isLocked&&editorGameHUD.handle(e))return;
@@ -1780,8 +1801,8 @@ document.addEventListener('keydown',e=>{
     $('viewport-status').textContent=`Planta ${walkFloorIndex+1} · interior esquemático`;
   }
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){editorKeys.clear();walkSmooth.set(0,0);walkResetPhysics();}});
-window.addEventListener('blur',()=>{editorKeys.clear();walkSmooth.set(0,0);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){walkGamepad.reset();editorKeys.clear();walkSmooth.set(0,0);walkResetPhysics();}});
+window.addEventListener('blur',()=>{walkGamepad.reset();editorKeys.clear();walkSmooth.set(0,0);});
 renderer.domElement.addEventListener('wheel',e=>{if(walkMode&&walkThird){e.preventDefault();walkDistance=THREE.MathUtils.clamp(walkDistance+e.deltaY*.003,1.6,5.5);}},{passive:false});
 const viewportObserver=new ResizeObserver(()=>requestAnimationFrame(resize));
 viewportObserver.observe(viewport);
@@ -1789,11 +1810,12 @@ window.addEventListener('resize',()=>requestAnimationFrame(resize));
 requestAnimationFrame(resize);
 renderer.setAnimationLoop(()=>{
  const dt=Math.min(walkClock.getDelta(),.05);
+ const gamepadState=walkGamepad.update(dt,{enabled:walkMode&&walkControls.isLocked&&!editorPanel.active&&!isTyping({target:document.activeElement})});
  if(walkMode&&walkControls.isLocked){
    if(editorRest||editorPanel.active){walkRender(dt,0);}else{
    const frameStart=camera.position.clone();
-   const speed=(walkCrouch?2.2:walkKeys.sprint?8.0:5.2)*speedBoost(editorPanel.session);
-   const target=movementVector(editorKeys,camera.rotation.y,speed);
+   const speed=(walkCrouch?2.2:(walkKeys.sprint||gamepadState?.buttons.run)?8.0:5.2)*speedBoost(editorPanel.session);
+   const target=movementVector(editorKeys,camera.rotation.y,speed,gamepadState?{x:gamepadState.moveX,y:gamepadState.moveY}:null);
    walkSmooth.x=damp(walkSmooth.x,target.x,target.x===0?30:18,dt);
    walkSmooth.y=damp(walkSmooth.y,target.z,target.z===0?30:18,dt);
    if(Math.abs(walkSmooth.x)<.015)walkSmooth.x=0;if(Math.abs(walkSmooth.y)<.015)walkSmooth.y=0;

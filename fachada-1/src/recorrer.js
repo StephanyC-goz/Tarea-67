@@ -9,6 +9,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { createSceneModel } from './scene-models.js';
 import { createAvatarRig } from './avatar-core.js';
 import { loadAvatarProfile } from './avatar-profile.js';
+import { createGamepadController } from './gamepad-controls.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
 import {mountMobileControls,isTouchDevice} from './mobile-controls.js';
 import {mountGraphicsQuality,renderEnhanced,applyVisualClimate,enableWorldWeather} from './calidad-grafica.js';
@@ -56,6 +57,23 @@ function tryJump(){if(!restSeat&&!interactPanel.active&&!seatedAt&&!pcOpen&&grou
 enableWorldWeather(renderer,world,()=>started&&kind==='piramide'&&currentFloor===0&&building&&!insideFootprint(camera.position.x,camera.position.z,building.footprint));
 function toggleCamera(){walkTransition.begin(viewCamera);interactionSound('camera');thirdPerson=!thirdPerson;$('crosshair').classList.toggle('visible',walkActive()&&!thirdPerson);const b=$('camera-mode');if(b){b.textContent=thirdPerson?'Cámara: tercera persona (V)':'Cámara: primera persona (V)';b.setAttribute('aria-pressed',String(thirdPerson));}}
 function toggleCrouch(){if(!restSeat&&!seatedAt&&grounded()){crouched=!crouched;}}
+const gamepad=createGamepadController({
+ onAction(action){
+  if(!started||!walkActive()||pcOpen||interactPanel.active)return;
+  if(action==='jump'){if(restSeat||seatedAt)interaction();else tryJump();}
+  else if(action==='crouch')toggleCrouch();
+  else if(action==='interact')interaction();
+  else if(action==='camera')toggleCamera();
+  else if(action==='phone')window.dispatchEvent(new KeyboardEvent('keydown',{key:'h',code:'KeyH',bubbles:true}));
+  else if(action==='pause')window.dispatchEvent(new KeyboardEvent('keydown',{key:'F2',code:'F2',bubbles:true}));
+ },
+ onLook(x,y,dt){
+  if(!started||!walkActive()||pcOpen||interactPanel.active)return;
+  const sensitivity=walk.pointerSpeed||1;
+  camera.rotation.y-=x*dt*2.35*sensitivity;
+  camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-y*dt*1.8*sensitivity,-1.45,1.45);
+ }
+});
 
 let sceneEntries=[{id:'piramide',name:'Pirámide SENATI · 6 pisos'},{id:'aula',name:'Aula de cómputo · 20 estaciones'}];
 const material=(color,roughness=.76,metalness=.0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -95,7 +113,7 @@ function renderPlayer(dt,speed){
     playerAvatar.visible=safe.distanceTo(aim)>.55;
   }
   if(thirdPerson&&restSeat){viewCamera.position.copy(restSeat.position);viewCamera.position.y+=.4;viewCamera.lookAt(camera.position);playerAvatar.visible=viewCamera.position.distanceTo(camera.position)>.65;}
-  const badge=$('movement-state');if(badge)badge.textContent=seatedAt||restSeat?'Sentado':!grounded()?'En el aire':crouched?'Agachado':move>.15?(keys.has('shift')?'Corriendo':'Caminando'):'En reposo';
+  const badge=$('movement-state');if(badge)badge.textContent=seatedAt||restSeat?'Sentado':!grounded()?'En el aire':crouched?'Agachado':move>.15?(move>6?'Corriendo':'Caminando'):'En reposo';
 }function resetGroup(g){for(const obj of [...g.children])g.remove(obj);furnitureActions=[];stoppedFans.clear();}
 function station(parent,x,y,z,idx,floor){
   const group=new THREE.Group();group.position.set(x,y,z);group.name=`PC-${String(idx+1).padStart(2,'0')} · Piso ${floor+1}`;parent.add(group);
@@ -443,10 +461,10 @@ function toggleDoor(){$('status').textContent='La puerta principal se mantiene a
 const clock=new THREE.Clock();
 let currentAction='';
 function tick(){
-  const dt=Math.min(clock.getDelta(),.045);let moved=0;
+  const dt=Math.min(clock.getDelta(),.045),gamepadState=gamepad.update(dt,{enabled:started&&walkActive()&&!pcOpen&&!interactPanel.active&&!isTyping({target:document.activeElement})});let moved=0;
   if(started&&walkActive()&&!pcOpen&&!interactPanel.active){
-    const speed=seatedAt||restSeat?0:Math.min(6,Number($('speed').value))*(crouched?.45:keys.has('shift')?1.55:1)*speedBoost(interactPanel.session);
-    const target=movementVector(keys,camera.rotation.y,speed);
+    const speed=seatedAt||restSeat?0:Math.min(6,Number($('speed').value))*(crouched?.45:(keys.has('shift')||gamepadState?.buttons.run)?1.55:1)*speedBoost(interactPanel.session);
+    const target=movementVector(keys,camera.rotation.y,speed,gamepadState?{x:gamepadState.moveX,y:gamepadState.moveY}:null);
     velocity.x=damp(velocity.x,target.x,target.x===0?30:18,dt);
     velocity.z=damp(velocity.z,target.z,target.z===0?30:18,dt);
     if(Math.abs(velocity.x)<.015)velocity.x=0;if(Math.abs(velocity.z)<.015)velocity.z=0;
@@ -520,8 +538,8 @@ window.addEventListener('keydown',async e=>{
   }
 });
 window.addEventListener('keyup',e=>keys.delete(e));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=0;}});
-window.addEventListener('blur',()=>{keys.clear();velocity.set(0,0,0);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){gamepad.reset();keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=0;}});
+window.addEventListener('blur',()=>{gamepad.reset();keys.clear();velocity.set(0,0,0);});
 function fit(){const w=host.clientWidth,h=host.clientHeight;if(w<2||h<2)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(fit).observe(host);window.addEventListener('resize',fit);
 initList().finally(()=>{fit();renderer.setAnimationLoop(tick);if(import.meta.env.VITE_SEAT_TEST==='1')window.__seatTest={hallView(end='column'){const a=building.ground.atrium;const x=end==='column'?a.x1-1.6:a.x0+1.6;camera.position.set(x,1.68,0);camera.rotation.set(0,0,0,'YXZ');camera.lookAt(end==='column'?a.x0:a.x1,8.7,0);resetMotion();return building.interior.getObjectByName('Hall central SENATI · primer piso según fotos').userData.visualRevision;},get seats(){return campusActions.filter(a=>a.seatTop!==undefined).map(a=>({id:a.id,x:a.x,y:a.y,z:a.z,yaw:a.yaw}));},approach(id){const a=campusActions.find(s=>s.id===id);if(!a)throw Error('Asiento no encontrado');camera.position.set(a.x-Math.sin(a.yaw)*1.05,a.y+1.68,a.z-Math.cos(a.yaw)*1.05);camera.rotation.set(0,a.yaw+Math.PI,0,'YXZ');resetMotion();return camera.position.toArray();},get seated(){return restSeat?.seat.id??null;},get position(){return camera.position.toArray();},get target(){return nearbyAction()?.id??null;},get locked(){return walk.isLocked;}};});
