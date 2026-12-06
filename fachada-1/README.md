@@ -1,22 +1,22 @@
-# SENATI WORLD · R6 (primera entrega incremental)
+# SENATI WORLD · R11
 
-Proyecto educativo Three.js / Vite + PHP / MySQL. La rama `prueba` contiene la versión activa: Pirámide V22 (pasillo en zigzag y salida corregida), atrio R3 y mejoras de movimiento, materiales, interacciones, interfaz y actividades educativas.
+Proyecto educativo con Three.js, Vite, PHP y MySQL. La rama `jose` es la rama de trabajo aislada para estas mejoras; las demás ramas se mantienen separadas. La versión incluye Pirámide V22, atrio R3, recorrido individual, multijugador, editor, simulador, arcade, interfaz educativa y tienda virtual.
 
 ## Abrir en Laragon
 
-Clona una sola vez, si aún no tienes el proyecto:
+Clona la rama de trabajo:
 
 ```powershell
 cd C:\laragon\www
-git clone --branch prueba --single-branch https://github.com/StephanyC-goz/Tarea-67.git SENATI-Prueba
+git clone --branch jose --single-branch https://github.com/StephanyC-goz/Tarea-67.git SENATI-Jose
 ```
 
 Inicia Apache y MySQL en Laragon. Abre:
 
-- Editor: http://localhost/SENATI-Prueba/fachada-1/
-- Individual: http://localhost/SENATI-Prueba/fachada-1/recorrer.php?guest=1
-- Multijugador: http://localhost/SENATI-Prueba/fachada-1/multiplayer-valery.php
-- Exterior: http://localhost/SENATI-Prueba/fachada-1/FACHADA_EXTERIOR.html
+- Editor: http://localhost/SENATI-Jose/fachada-1/
+- Individual: http://localhost/SENATI-Jose/fachada-1/recorrer.php?guest=1
+- Multijugador: http://localhost/SENATI-Jose/fachada-1/multiplayer-valery.php
+- Exterior: http://localhost/SENATI-Jose/fachada-1/FACHADA_EXTERIOR.html
 - [Visor de dimensiones](VISTA_DIMENSIONES.html): dimensiones orientativas.
 
 En una instalación **nueva** importa `database/INSTALAR_TODO.sql` en MySQL. Si ya tienes la base de datos, conserva los usuarios y escenarios; no vuelvas a importar ni borres tablas. El primer usuario registrado desde localhost es administrador según el flujo de autenticación existente.
@@ -24,11 +24,11 @@ En una instalación **nueva** importa `database/INSTALAR_TODO.sql` en MySQL. Si 
 ## Actualizar la instalación existente
 
 ```powershell
-cd C:\laragon\www\SENATI-Prueba
-git pull --ff-only origin prueba
+cd C:\laragon\www\SENATI-Jose
+git pull --ff-only origin jose
 ```
 
-Los recursos de `public/assets/` se publican compilados desde GitHub Actions. No es necesario recompilar para jugar. Recarga con Ctrl+F5. Si Git informa cambios locales, revisa `git status` y guarda tus modificaciones con `git stash` antes de actualizar; no utilices un reset destructivo.
+Después de actualizar archivos fuente, recompila el frontend desde `fachada-1` para refrescar `public/assets/`. No uses `git reset --hard` para resolver cambios locales; revisa `git status` y conserva tus cambios antes de actualizar.
 
 ## Desarrollo y comprobaciones
 
@@ -40,7 +40,9 @@ npm run check
 npm run build
 ```
 
-`npm run check` ejecuta las pruebas actuales de movimiento, materiales, arquitectura, interacciones, hall, interfaz y educación. `npm run check:historico` conserva las verificaciones previas de planta y exterior, que contienen supuestos de versiones anteriores y pueden detectar divergencias preexistentes. Las pruebas WebGL se ejecutan mediante los workflows correspondientes. Para jugar no es necesario Node.js.
+`npm run check` ejecuta las pruebas de movimiento, gráficos, arquitectura, interacciones, hall, interfaz, educación y versiones R6–R11. GitHub Actions en la rama `jose` también valida la sintaxis de JavaScript y PHP, compila el frontend y ejecuta pruebas de navegador para WebGL, clima, perfiles gráficos, recorrido, HUD y asientos.
+
+Los artefactos de CI son resultados de prueba; no se publican en otras ramas. Para jugar no es necesario Node.js cuando los recursos de `public/assets/` ya están compilados.
 
 ## Controles
 
@@ -53,11 +55,12 @@ WASD caminar, Shift correr, Espacio saltar/levantarse, C/Ctrl agacharse, V cambi
 - `api/`, `config/`, páginas PHP y `database/`: aplicación y datos.
 - `scripts/`: pruebas vigentes y verificaciones históricas útiles.
 - `referencias/`: fotografías originales del campus y planos de referencia.
-- `FASE_1_MOVIMIENTO.md`, `FASE_2_GRAFICOS.md`, `FASE_3_INTERACCIONES.md`, `FASE_4_INTERFAZ.md`, `WORLD_R5.md`: documentación técnica de las funciones integradas.
+- `FASE_1_MOVIMIENTO.md`, `FASE_2_GRAFICOS.md`, `FASE_3_INTERACCIONES.md`, `FASE_4_INTERFAZ.md`: documentación técnica de funciones integradas.
 
 El progreso educativo se guarda localmente en el navegador por modo/perfil. Las recompensas, carnet y productos son virtuales. El modelo no es un plano constructivo ni una ruta de evacuación certificada. No expongas la instalación a Internet sin una revisión de seguridad.
 
-Las copias obsoletas de visores, instrucciones y scripts de versiones retiradas se conservan en el historial Git, no en el árbol activo. Las demás ramas no se modifican.
+Las copias de respaldo de fuentes originales se encuentran en `../_respaldo_jose/`; no son código activo. Las demás ramas no se modifican.
 
-## Evolución R6
-Consulta [EVOLUCION_R6.md](EVOLUCION_R6.md) para alcance, protección y pendientes. H → A abre aplicaciones adicionales.
+## Evolución
+
+Consulta [EVOLUCION_R11.md](EVOLUCION_R11.md) y los documentos de fases para el alcance de las funciones existentes.
