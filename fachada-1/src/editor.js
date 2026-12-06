@@ -4,6 +4,7 @@ import {submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import { createAvatarRig } from './avatar-core.js';
 import { loadAvatarProfile } from './avatar-profile.js';
+import { PYRAMID_DEFAULT_FLOORS, PYRAMID_MAX_FLOORS, PYRAMID_MIN_FLOORS, clampPyramidFloorCount } from './floor-config.js';
 import { createGamepadController, gamepadMovementVector } from './gamepad-controls.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
@@ -167,7 +168,7 @@ const DESK_LENGTH = 1.58;
 const DESK_DEPTH = .72;
 
 function ensureFloorModel(){
-  const wanted=appearance.buildingPlan==='senati-pyramid'?THREE.MathUtils.clamp(Number(appearance.floorCount)||5,3,6):(appearance.buildingPlan==='two-floor'?2:1);
+  const wanted=appearance.buildingPlan==='senati-pyramid'?clampPyramidFloorCount(appearance.floorCount):(appearance.buildingPlan==='two-floor'?2:1);
   const current=Array.isArray(appearance.floors)?appearance.floors:[];
   const floors=[];
   for(let i=0;i<wanted;i++){
@@ -208,7 +209,7 @@ function syncFloorControls(){
   if(![...scope.options].some(o=>o.value===scope.value))scope.value='global';
   const isPyramid=appearance.buildingPlan==='senati-pyramid';
   $('remove-floor').disabled=floors.length<=(isPyramid?3:1);
-  $('add-floor').disabled=floors.length>=(isPyramid?6:2);
+  $('add-floor').disabled=floors.length>=(isPyramid?PYRAMID_MAX_FLOORS:2);
   $('floor-manager-hint').textContent=isPyramid?`${floors.length} plantas conceptuales, con escaleras transitables. No son planos estructurales reales.`:(floors.length===1?'Este escenario tiene un nivel. Agrega el segundo piso para habilitar la escalera y la conexión vertical.':'Selecciona el piso de trabajo. Los cambios Globales se aplican a todos los niveles.');
   const style=scope.value==='global'?{floorType:appearance.floorType,floorColor:appearance.floorColor}:floorStyle(Number(scope.value));
   $('floor-type').value=style.floorType;
@@ -243,7 +244,7 @@ function selectConstructionFloor(index,{moveCamera=true}={}){
 function setFloorCount(count){
   if(appearance.buildingPlan==='senati-pyramid'){
     const old=getFloors();
-    count=THREE.MathUtils.clamp(Number(count)||6,3,6);
+    count=clampPyramidFloorCount(count);
     appearance.floorCount=count;
     appearance.floors=Array.from({length:count},(_,i)=>old[i]||{id:i+1,name:`Planta ${i+1} (aproximada)`,elevation:i*room.height,height:room.height,floorType:appearance.floorType,floorColor:appearance.floorColor});
     for(const obj of [...placed])if(obj.position.y>(count-1)*room.height+.5){objectGroup.remove(obj);placed.splice(placed.indexOf(obj),1);}
@@ -901,14 +902,14 @@ function syncAppearanceInputs(){
 $('floor-edit-scope').addEventListener('change',syncFloorControls);
 $('construction-floor').addEventListener('change',e=>{if(e.target.value==='all'){applyFloorVisibility();$('viewport-status').textContent='Vista global: todos los niveles';}else selectConstructionFloor(Number(e.target.value));});
 $('add-floor').addEventListener('click',()=>{
-  const max=appearance.buildingPlan==='senati-pyramid'?6:2;
+  const max=appearance.buildingPlan==='senati-pyramid'?PYRAMID_MAX_FLOORS:2;
   const current=getFloors().length;
   if(current>=max){showToast(`Este modelo admite hasta ${max} plantas.`);return;}
   setFloorCount(current+1);selectConstructionFloor(current);
   showToast(`Planta ${current+1} agregada. Selecciona el nuevo piso para colocar objetos.`);
 });
 $('remove-floor').addEventListener('click',()=>{
-  const current=getFloors().length,min=appearance.buildingPlan==='senati-pyramid'?3:1;
+  const current=getFloors().length,min=appearance.buildingPlan==='senati-pyramid'?PYRAMID_MIN_FLOORS:1;
   if(current<=min){showToast(`Este modelo necesita al menos ${min} niveles.`);return;}
   const top=(current-1)*room.height;
   const count=placed.filter(o=>o.position.y>=top-.15).length;
@@ -1471,7 +1472,7 @@ $('pyramid-template').addEventListener('click',()=>{
   placed.forEach(o=>objectGroup.remove(o));placed=[];selectObject(null);currentScenarioId=null;
   room={width:DEFAULT_PYRAMID_WIDTH,depth:DEFAULT_PYRAMID_DEPTH,height:DEFAULT_LEVEL_HEIGHT};
   appearance={floorType:'concrete',floorColor:'#deddd8',wallColor:'#b0a69c',deskColor:'#1559a8',chairColor:'#202a38',
-    climate:'day',buildingPlan:'senati-pyramid',floorCount:6,pyramidView:'exterior',facadeColor:'#988e83',signColor:'#1251cb',floors:Array.from({length:6},(_,i)=>({id:i+1,name:`Piso ${i+1}`,elevation:i*DEFAULT_LEVEL_HEIGHT,height:DEFAULT_LEVEL_HEIGHT,floorType:'concrete',floorColor:'#deddd8'}))};
+    climate:'day',buildingPlan:'senati-pyramid',floorCount:PYRAMID_DEFAULT_FLOORS,pyramidView:'exterior',facadeColor:'#988e83',signColor:'#1251cb',floors:Array.from({length:PYRAMID_DEFAULT_FLOORS},(_,i)=>({id:i+1,name:`Piso ${i+1}`,elevation:i*DEFAULT_LEVEL_HEIGHT,height:DEFAULT_LEVEL_HEIGHT,floorType:'concrete',floorColor:'#deddd8'}))};
   activeFloorIndex=0;roofVisible=true;gridVisible=false;
   $('opt-roof').checked=true;$('opt-grid').checked=false;
   $('auto-station').checked=false;$('auto-seat').checked=false;
@@ -1479,10 +1480,10 @@ $('pyramid-template').addEventListener('click',()=>{
   $('room-width').value=room.width;$('room-depth').value=room.depth;$('room-height').value=room.height;
   document.querySelectorAll('.scenario-card').forEach(card=>card.classList.toggle('selected',card.id==='pyramid-template'));
   $('construction-floor').value='0';syncAppearanceInputs();makeRoom();
-  // Seis pisos interiores con salones equipados (20 estaciones por nivel).
+  // Ocho pisos interiores con salones equipados; las plantas superiores reutilizan la distribución modular.
   populatePyramidInterior({silent:true});
   selectObject(null);renderLibrary();renderObjectList();applyFloorVisibility();markDirty();
-  $('scene-template-tag').textContent='Pirámide SENATI V10 · 56 × 38 m · 6 pisos';
+  $('scene-template-tag').textContent=`Pirámide SENATI · 56 × 38 m · ${PYRAMID_DEFAULT_FLOORS} pisos`;
   showToast('V10: edificio 56 × 38 m, salones separados, pasadizos, 2 escaleras y ascensor orientativo.');
 });
 ['pyramid-facade-color','pyramid-sign-color'].forEach(id=>$(id)?.addEventListener('change',()=>{
@@ -1512,7 +1513,7 @@ function enterWalkMode(){
     camera.position.set(x,pyramidBuilding.campus.heightAt(x,z)+1.65,z);
     camera.rotation.set(0,yaw,0);
     pyramidBuilding.setMode('recorrido',true);
-    $('walk-hud').querySelector('span').textContent='WASD · Shift correr · E puertas/ascensor · Escaleras conectan las 6 plantas · ESC salir';
+    $('walk-hud').querySelector('span').textContent=`WASD · Shift correr · E puertas/ascensor · Escaleras conectan las ${PYRAMID_DEFAULT_FLOORS} plantas · ESC salir`;
   }else if(appearance.buildingPlan==='two-floor'&&getFloors().length>1){
     const stair=getStairSpec();
     camera.position.set(stair.x,1.65,Math.min(room.depth/2-.6,stair.bottomZ+2.2));

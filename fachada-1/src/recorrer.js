@@ -9,6 +9,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { createSceneModel } from './scene-models.js';
 import { createAvatarRig } from './avatar-core.js';
 import { loadAvatarProfile } from './avatar-profile.js';
+import { PYRAMID_DEFAULT_FLOORS, clampPyramidFloorCount } from './floor-config.js';
 import { createGamepadController, gamepadMovementVector } from './gamepad-controls.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
 import {mountMobileControls,isTouchDevice} from './mobile-controls.js';
@@ -41,7 +42,7 @@ applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},'day');
 let frameSamples=0,lastFpsSample=0;
 let sceneRoot=new THREE.Group();world.add(sceneRoot);
 let furniture=new THREE.Group();sceneRoot.add(furniture);
-let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
+let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=PYRAMID_DEFAULT_FLOORS;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
@@ -75,7 +76,7 @@ const gamepad=createGamepadController({
  }
 });
 
-let sceneEntries=[{id:'piramide',name:'Pirámide SENATI · 6 pisos'},{id:'aula',name:'Aula de cómputo · 20 estaciones'}];
+let sceneEntries=[{id:'piramide',name:`Pirámide SENATI · ${PYRAMID_DEFAULT_FLOORS} pisos`},{id:'aula',name:'Aula de cómputo · 20 estaciones'}];
 const material=(color,roughness=.76,metalness=.0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const M={floor:material(0xdccfba),wall:material(0xe3e9ef),blue:material(0x1554a1,.55),blueEdge:material(0x10386d),metal:material(0x687b90,.48,.4),black:material(0x1e2b37),screen:new THREE.MeshStandardMaterial({color:0x114a66,emissive:0x0a526f,emissiveIntensity:.55,roughness:.30}),keys:material(0xd1dbe4),glass:new THREE.MeshPhysicalMaterial({color:0x8dc8e5,transparent:true,opacity:.38,depthWrite:false,roughness:.2,side:THREE.DoubleSide})};
 function meshBox(parent,w,h,d,x,y,z,mat,shadow=true){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;parent.add(m);return m;}
@@ -254,14 +255,14 @@ function buildScene(scenario){
   furniture=new THREE.Group();sceneRoot.add(furniture);
   items=[];doorOpen=true;stairRoute=null;seatedAt=null;closePC();
   kind=scenario.kind||'piramide';W=kind==='piramide'?DEFAULT_PYRAMID_WIDTH:20;D=kind==='piramide'?DEFAULT_PYRAMID_DEPTH:12;H=kind==='piramide'?DEFAULT_LEVEL_HEIGHT:3.35;
-  totalFloors=kind==='piramide'?6:1;
+  totalFloors=kind==='piramide'?PYRAMID_DEFAULT_FLOORS:1;
   const app=scenario.appearance||{};
   if(scenario.data){
     const data=scenario.data;
     W=Number(data.width_m)||W;D=Number(data.depth_m)||D;H=Number(data.height_m)||H;
     items=data.objects||[];
     kind=app.buildingPlan==='senati-pyramid'?'piramide':'aula';
-    totalFloors=kind==='piramide'?Math.min(6,Math.max(1,Number(app.floorCount)||6)):1;
+    totalFloors=kind==='piramide'?clampPyramidFloorCount(app.floorCount):1;
   }
   if(kind==='piramide'){
     items=items.filter(object=>!isDefaultEntrancePerson(object,D)&&!isOldFrontExitSign(object,D));

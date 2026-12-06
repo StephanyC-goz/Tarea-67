@@ -74,3 +74,9 @@ Consulta [FASE_02_AVATARES.md](FASE_02_AVATARES.md) para el alcance, las limitac
 ## Evolución
 
 Consulta [EVOLUCION_R11.md](EVOLUCION_R11.md) y los documentos de fases para el alcance de las funciones existentes.
+
+## Pirámide SENATI: ocho plantas
+
+La plantilla principal se crea con ocho pisos. El editor permite ajustar el edificio entre 3 y 8 plantas; los escenarios guardados conservan su cantidad configurada. El recorrido, el simulador y el multijugador respetan el mismo máximo. La distribución de las plantas superiores es conceptual y reutiliza el módulo de aulas; no sustituye planos arquitectónicos ni una validación estructural.
+
+La integración y sus pruebas se documentan en [FASE_05_OCHO_PISOS.md](./FASE_05_OCHO_PISOS.md).
