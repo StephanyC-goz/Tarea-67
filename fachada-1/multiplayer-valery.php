@@ -1118,7 +1118,7 @@ const mpGamepad=createGamepadController({
  onAction(action){
   if(!playing||mpInteractPanel.active||pcSeat||liftTrip||liftRequest||!$('liftPanel').hidden||!$('worldQuiz').hidden||!$('v23Social').hidden||photoMode)return;
   if(action==='jump'){if(mpRest){interact();return;}if(jumpY===0&&vy===0&&!jumpPrep&&!landPose&&!pcSeat&&!liftTrip&&!liftRequest&&!stairRoute){jumpPrep=.13;sitting=false;crouched=false;}}
-  else if(action==='crouch'){if(jumpY===0&&vy===0&&!jumpPrep&&!pcSeat&&!liftTrip&&!liftRequest){crouched=!crouched;sitting=false;}}
+  else if(action==='crouch'){if(!mpRest&&jumpY===0&&vy===0&&!jumpPrep&&!pcSeat&&!liftTrip&&!liftRequest){crouched=!crouched;sitting=false;}}
   else if(action==='interact')interact();
   else if(action==='camera')camMode();
   else if(action==='phone')window.dispatchEvent(new KeyboardEvent('keydown',{key:'h',code:'KeyH',bubbles:true}));

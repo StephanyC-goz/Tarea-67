@@ -71,6 +71,22 @@ En el recorrido individual o en el recorrido del editor, abre el HUD con K, entr
 
 Consulta [FASE_02_AVATARES.md](FASE_02_AVATARES.md) para el alcance, las limitaciones y las pruebas de esta fase.
 
+## Mando USB/Bluetooth
+
+SENATI WORLD admite mandos compatibles con Gamepad API en el recorrido individual, el recorrido del editor y el multijugador. Conecta el mando por USB o Bluetooth y entra al juego.
+
+- Stick izquierdo: movimiento.
+- Stick derecho: cámara.
+- A / Cruz: saltar o levantarse.
+- B / Círculo: agacharse.
+- X / Cuadrado: interactuar.
+- Y / Triángulo: SENATI Phone / Tablet ETI.
+- LB / L1: cambiar cámara.
+- RB / R1: correr.
+- Start / Options: menú.
+
+Consulta [FASE_03_MOVIMIENTO.md](FASE_03_MOVIMIENTO.md) para los detalles y pruebas.
+
 ## Evolución
 
 Consulta [EVOLUCION_R11.md](EVOLUCION_R11.md) y los documentos de fases para el alcance de las funciones existentes.
