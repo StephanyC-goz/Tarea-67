@@ -1,0 +1,67 @@
+name: Verificar SENATI WORLD - jose
+
+on:
+  push:
+    branches:
+      - jose
+
+permissions:
+  contents: read
+
+concurrency:
+  group: senati-world-jose
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Pruebas y compilación
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - name: Descargar el código de jose
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: fachada-1/package-lock.json
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, pdo_mysql
+          coverage: none
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Ejecutar pruebas automatizadas
+        run: npm run check
+
+      - name: Validar sintaxis JavaScript principal
+        run: |
+          node --check src/editor.js
+          node --check src/recorrer.js
+          node --check src/simulator.js
+          node --check src/multiplayer-three.js
+
+      - name: Validar sintaxis PHP
+        run: |
+          find . -path './node_modules' -prune -o -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+
+      - name: Compilar frontend
+        run: npm run build
+
+      - name: Guardar frontend compilado como artefacto de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: senati-world-jose-build
+          path: fachada-1/public/assets/
+          if-no-files-found: error
+          retention-days: 7
