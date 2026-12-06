@@ -1,7 +1,7 @@
 import * as T from '../public/assets/multiplayer-three.js';
 import {INFO,DIFFICULTY,obbyPoints,capacity,gather,exchange,onTrack,TECH,evaluateTask,grantOnce,EXPERIENCE_REVISION} from './arcade-r46.js';
 import {GRAVITY} from './movement-core.js';
-import {MODES,RACE_POINTS,OBBY_POINTS,raceProgress,advanceGate,upgradeCost,safeProgress,canLand} from './arcade-rules.js';
+import {MODES,RACE_POINTS,OBBY_POINTS,raceProgress,advanceGate,upgradeCost,safeProgress,canLand,canMoveInCompetitiveObby} from './arcade-rules.js';
 const $=id=>document.getElementById(id), node=(tag,text='',cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const keys=new Set();let game=null,renderer=null,scene=null,camera=null,player=null,ground=[],obstacles=[],resources=[],places=[],remote=new Map(),frame=0,last=0,fps=0,frames=0,fpsAt=0,networkBusy=false,session=0,lastPoll=0,latency=null,online=false,room=null,token='',message=null,panel='',toastUntil=0,localChat=[],lastRound=-1,playerName='Explorador',sound=null,volume=.35,quality='medium',yaw=0,position={x:0,y:0,z:0},vy=0,grounded=false,health=100,checkpoint=0,started=0,finished=false,localGate=0,carSpeed=0,driving=false,localStart=0,fallCount=0,car=null,roundReset=false,rank=[],raceAwarded=false,simCollected=0,lastMission=0,visitedBuildings=new Set(),socialTasks=new Set(),raceWasOnline=false,localRank=[],finishTime=0,cityWalls=[],damageAt=0;
 let difficulty='normal',competitive=false,activePoints=OBBY_POINTS,runReceipt='',resultText='',roundFinished=false,soldRun=0,techIndex=0,techErrors=0,npcs=[],briefMode='',networkAbort=null;
