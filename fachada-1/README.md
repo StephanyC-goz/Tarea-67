@@ -1,63 +1,115 @@
-# SENATI WORLD · R6 (primera entrega incremental)
+# SENATI WORLD · rama jose
 
-Proyecto educativo Three.js / Vite + PHP / MySQL. La rama `prueba` contiene la versión activa: Pirámide V22 (pasillo en zigzag y salida corregida), atrio R3 y mejoras de movimiento, materiales, interacciones, interfaz y actividades educativas.
+Proyecto educativo 3D con Three.js/Vite, PHP y MySQL. Esta guía corresponde únicamente a la rama `jose`.
 
-## Abrir en Laragon
+## Ejecutar en Laragon (Windows)
 
-Clona una sola vez, si aún no tienes el proyecto:
+### 1. Descargar el proyecto
+
+Descarga el ZIP de la rama `jose`:
+
+https://github.com/StephanyC-goz/Tarea-67/archive/refs/heads/jose.zip
+
+Extrae el contenido y coloca la carpeta `fachada-1` dentro de:
+
+```
+C:\laragon\www\SENATI-JOSE\fachada-1
+```
+
+Comprueba que exista este archivo:
+
+```
+C:\laragon\www\SENATI-JOSE\fachada-1\index.php
+```
+
+También puedes clonar exclusivamente esta rama si ya tienes Git:
 
 ```powershell
 cd C:\laragon\www
-git clone --branch prueba --single-branch https://github.com/StephanyC-goz/Tarea-67.git SENATI-Prueba
+git clone --branch jose --single-branch https://github.com/StephanyC-goz/Tarea-67.git SENATI-JOSE
 ```
 
-Inicia Apache y MySQL en Laragon. Abre:
+### 2. Iniciar Laragon
 
-- Editor: http://localhost/SENATI-Prueba/fachada-1/
-- Individual: http://localhost/SENATI-Prueba/fachada-1/recorrer.php?guest=1
-- Multijugador: http://localhost/SENATI-Prueba/fachada-1/multiplayer-valery.php
-- Exterior: http://localhost/SENATI-Prueba/fachada-1/FACHADA_EXTERIOR.html
-- [Visor de dimensiones](VISTA_DIMENSIONES.html): dimensiones orientativas.
+Abre Laragon y pulsa **Start All**. Deben quedar iniciados Apache y MySQL.
 
-En una instalación **nueva** importa `database/INSTALAR_TODO.sql` en MySQL. Si ya tienes la base de datos, conserva los usuarios y escenarios; no vuelvas a importar ni borres tablas. El primer usuario registrado desde localhost es administrador según el flujo de autenticación existente.
+Se recomienda PHP 8.1 o superior y la extensión `pdo_mysql` habilitada.
 
-## Actualizar la instalación existente
+### 3. Crear las bases de datos
 
-```powershell
-cd C:\laragon\www\SENATI-Prueba
-git pull --ff-only origin prueba
+1. Abre phpMyAdmin desde el menú de Laragon (o entra a `http://localhost/phpmyadmin`).
+2. Selecciona **Importar**.
+3. Elige el archivo `C:\laragon\www\SENATI-JOSE\fachada-1\database\INSTALAR_TODO.sql`.
+4. Ejecuta la importación.
+
+El script crea las bases `aula3d` y `senati_world), con sus tablas iniciales. Haz esto en una instalación nueva. Si ya tienes datos del proyecto, no borres las bases ni las tablas.
+
+La conexión predeterminada usa MySQL en `127.0.0.1:3306), usuario `root` y contraseña vacía. Si tu Laragon usa otras credenciales, hay que ajustar la configuración PHP correspondiente.
+
+### 4. Crear tu cuenta administradora
+
+Abre:
+
+```
+http://localhost/SENATI-JOSE/fachada-1/registro.php
 ```
 
-Los recursos de `public/assets/` se publican compilados desde GitHub Actions. No es necesario recompilar para jugar. Recarga con Ctrl+F5. Si Git informa cambios locales, revisa `git status` y guarda tus modificaciones con `git stash` antes de actualizar; no utilices un reset destructivo.
+En una base nueva, **la primera cuenta registrada desde la misma computadora del servidor** recibe automáticamente el rol de administrador. Usa una contraseña de al menos 10 caracteres.
 
-## Desarrollo y comprobaciones
+Las cuentas posteriores de alumno o visitante quedan pendientes de aprobación. No uses contraseñas de SINFO ni de otros servicios.
 
-Desde `fachada-1`:
+### 5. Abrir el proyecto
+
+Con la carpeta anterior, estas son las direcciones:
+
+- Registro: http://localhost/SENATI-JOSE/fachada-1/registro.php
+- Inicio de sesión: http://localhost/SENATI-JOSE/fachada-1/login.php
+- Editor 3D (administrador): http://localhost/SENATI-JOSE/fachada-1/index.php
+- Recorrido individual como visitante: http://localhost/SENATI-JOSE/fachada-1/recorrer.php?guest=1
+- Multijugador como visitante: http://localhost/SENATI-JOSE/fachada-1/multiplayer-valery.php?guest=1
+- Simulador: http://localhost/SENATI-JOSE/fachada-1/simulador.php
+
+Si Apache utiliza otro puerto, reemplaza `localhost` por `localhost:PUERTO`.
+
+## ¿Necesito Node.js?
+
+Para **ejecutar y jugar**, no. El repositorio ya incluye el frontend compilado en `public/assets/`.
+
+Solo necesitas Node.js LTS si vas a modificar el código fuente de `src/` y volver a compilar. Desde la carpeta `fachada-1` ejecuta:
 
 ```powershell
 npm ci
-npm run check
 npm run build
 ```
 
-`npm run check` ejecuta las pruebas actuales de movimiento, materiales, arquitectura, interacciones, hall, interfaz y educación. `npm run check:historico` conserva las verificaciones previas de planta y exterior, que contienen supuestos de versiones anteriores y pueden detectar divergencias preexistentes. Las pruebas WebGL se ejecutan mediante los workflows correspondientes. Para jugar no es necesario Node.js.
+Para correr las comprobaciones de JavaScript:
 
-## Controles
+```powershell
+npm run check
+```
 
-WASD caminar, Shift correr, Espacio saltar/levantarse, C/Ctrl agacharse, V cambiar cámara, E interactuar. H teléfono, 1 carnet, 2 mochila, 3 tablet ETI, 4 foto (multijugador), 5 gestos (multijugador), T chat, B voz, N efectos sonoros, Q cerrar menú.
+Si la página indica que faltan archivos compilados, verifica primero que se haya extraído toda la carpeta `fachada-1`. Si realmente faltan, instala Node.js LTS y ejecuta los comandos anteriores.
 
-## Estructura
+## Diagnóstico
 
-- `src/`: código fuente y biblioteca de modelos.
-- `public/assets/`: frontend compilado, necesario para Laragon.
-- `api/`, `config/`, páginas PHP y `database/`: aplicación y datos.
-- `scripts/`: pruebas vigentes y verificaciones históricas útiles.
-- `referencias/`: fotografías originales del campus y planos de referencia.
-- `FASE_1_MOVIMIENTO.md`, `FASE_2_GRAFICOS.md`, `FASE_3_INTERACCIONES.md`, `FASE_4_INTERFAZ.md`, `WORLD_R5.md`: documentación técnica de las funciones integradas.
+Después de crear la cuenta administradora, abre:
 
-El progreso educativo se guarda localmente en el navegador por modo/perfil. Las recompensas, carnet y productos son virtuales. El modelo no es un plano constructivo ni una ruta de evacuación certificada. No expongas la instalación a Internet sin una revisión de seguridad.
+http://localhost/SENATI-JOSE/fachada-1/diagnostico.php
 
-Las copias obsoletas de visores, instrucciones y scripts de versiones retiradas se conservan en el historial Git, no en el árbol activo. Las demás ramas no se modifican.
+Comprueba PHP, PDO MySQL, los archivos compilados y la conexión con las tablas.
 
-## Evolución R6
-Consulta [EVOLUCION_R6.md](EVOLUCION_R6.md) para alcance, protección y pendientes. H → A abre aplicaciones adicionales.
+## Controles del recorrido
+
+- **WASD:** caminar.
+- **Shift:** correr.
+- **Espacio:** saltar.
+- **C / Ctrl:** agacharse.
+- **V:** cambiar cámara.
+- **E:** interactuar.
+- **H:** teléfono.
+- **T:** chat.
+- **B:** voz.
+- **N:** efectos sonoros.
+- **Q:** cerrar menú.
+
+La maqueta es un proyecto académico y no representa un plano constructivo ni una ruta de evacuación certificada. No expongas la instalación local a Internet sin una revisión de seguridad.
