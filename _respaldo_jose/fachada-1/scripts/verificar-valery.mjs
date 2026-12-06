@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {pushSnapshot,samplePeer,liftPosition,liftDoorOpen} from '../src/valery-sync.js';
+import fs from 'node:fs';
+const p=(seen,x,yaw=0)=>({seen,x,y:0,z:0,yaw});const list=[];
+pushSnapshot(list,p(10,0,3.1),10);pushSnapshot(list,p(11,4,-3.1),11);pushSnapshot(list,p(10.5,2),11);assert.equal(list.length,2);
+const sample=samplePeer(list,p(11,4),10.86);assert(Math.abs(sample.x-2)<1e-6);assert(Math.abs(Math.abs(sample.yaw)-Math.PI)<.05);
+pushSnapshot(list,p(12,20),12);assert.equal(list.length,1);
+const b={elevatorsByFloor:f=>[{id:'ascensor-A',x:2,z:3,xMin:1,xMax:3,zTop:2,zBottom:4}]},t={id:'ascensor-A',from:0,to:5,depart:10,arrive:20};
+assert.equal(liftPosition(b,3.8,t,5).y,0);assert.equal(liftPosition(b,3.8,t,15).y,9.5);assert.equal(liftPosition(b,3.8,t,21).y,19);assert.equal(liftDoorOpen(t,9),1);assert.equal(liftDoorOpen(t,15),0);assert.equal(liftDoorOpen(t,20),1);assert.equal(liftPosition(b,3.8,{...t,id:'none'},15),null);
+const php=fs.readFileSync(new URL('../multiplayer-valery.php',import.meta.url),'utf8');for(const s of ['solvePlantedFoot','renderLiftCabins','classDoorQueue','samplePeer(r.snapshots','currentPresence()','mpGameHUD','speedBoost(mpInteractPanel.session)','ATRIO anterior'])assert(php.includes(s),s);
+console.log('Valery: snapshots, interpolación angular, cabina, controles y HUD conservados OK.');

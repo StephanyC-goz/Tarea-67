@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {describePrompt,nearestInteraction} from '../src/interaction-core.js';
+import {choiceIcon,hudIcon,newProgress,progressStats} from '../src/game-ui.js';
+assert.equal(describePrompt({kind:'bench',title:'Sentarse · banca del hall'}).name,'Banca del hall');
+assert.equal(describePrompt({kind:'door',door:{open:true}}).action,'Cerrar puerta');
+assert.equal(describePrompt({kind:'pc'},{available:false,reason:'PC ocupada'}).status,'PC ocupada');
+assert.equal(describePrompt({kind:'pc'},{available:false}).available,false);
+assert.equal(describePrompt({kind:'bench'},{seated:true,key:'E'}).action,'Levantarse');
+assert.equal(describePrompt({kind:'fan',title:'Apagar ventilador'}).action,'Apagar ventilador');
+assert.equal(choiceIcon({label:'Usar Agua ×2'}),'drink');
+assert.equal(choiceIcon({label:'Leer folleto ETI'}),'brochure');
+assert.match(hudIcon('bag'),/<svg/);
+assert.equal(progressStats(newProgress()).level,1);
+const a={kind:'bench',x:0,z:0,floor:0,range:2};
+assert.equal(nearestInteraction([a],1,0,0),a);
+assert.equal(nearestInteraction([a],3,0,0),null);
+assert.equal(nearestInteraction([{...a,disabled:true}],0,0,0),null);
+console.log('R8: descriptores, iconos, progreso y selección de proximidad verificados.');
