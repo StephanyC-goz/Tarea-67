@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {pushSnapshot,samplePeer,liftPosition,liftDoorOpen} from '../src/valery-sync.js';
+import {stairBase} from '../src/movement-core.js';
 import fs from 'node:fs';
 const p=(seen,x,yaw=0)=>({seen,x,y:0,z:0,yaw});const list=[];
 pushSnapshot(list,p(10,0,3.1),10);pushSnapshot(list,p(11,4,-3.1),11);pushSnapshot(list,p(10.5,2),11);assert.equal(list.length,2);
@@ -7,5 +8,11 @@ const sample=samplePeer(list,p(11,4),10.86);assert(Math.abs(sample.x-2)<1e-6);as
 pushSnapshot(list,p(12,20),12);assert.equal(list.length,1);
 const b={elevatorsByFloor:f=>[{id:'ascensor-A',x:2,z:3,xMin:1,xMax:3,zTop:2,zBottom:4}]},t={id:'ascensor-A',from:0,to:5,depart:10,arrive:20};
 assert.equal(liftPosition(b,3.8,t,5).y,0);assert.equal(liftPosition(b,3.8,t,15).y,9.5);assert.equal(liftPosition(b,3.8,t,21).y,19);assert.equal(liftDoorOpen(t,9),1);assert.equal(liftDoorOpen(t,15),0);assert.equal(liftDoorOpen(t,20),1);assert.equal(liftPosition(b,3.8,{...t,id:'none'},15),null);
-const php=fs.readFileSync(new URL('../multiplayer-valery.php',import.meta.url),'utf8');for(const s of ['solvePlantedFoot','renderLiftCabins','classDoorQueue','samplePeer(r.snapshots','currentPresence()','mpGameHUD','speedBoost(mpInteractPanel.session)','ATRIO anterior'])assert(php.includes(s),s);
+const groundStair={zTop:-4},upperStair={zTop:-3};
+assert.equal(stairBase(upperStair,[groundStair],6,2,8),6,'Debe permitir subir del piso 7 al 8.');
+assert.equal(stairBase(upperStair,[groundStair],7,-4.1,8),6,'Debe permitir bajar del piso 8 al 7.');
+assert.equal(stairBase(upperStair,[groundStair],7,2,8),null,'No debe intentar subir por encima del piso 8.');
+const php=fs.readFileSync(new URL('../multiplayer-valery.php',import.meta.url),'utf8');
+assert(php.includes('WORLD_PYRAMID_FLOORS = 8'),'El multijugador debe declarar ocho plantas.');
+assert(php.includes('stairBase(c,building.ground.stairs,currentFloor,prevZ,WORLD_PYRAMID_FLOORS)'),'La navegación por escaleras debe usar el máximo compartido, no un límite histórico.');for(const s of ['solvePlantedFoot','renderLiftCabins','classDoorQueue','samplePeer(r.snapshots','currentPresence()','mpGameHUD','speedBoost(mpInteractPanel.session)','ATRIO anterior'])assert(php.includes(s),s);
 console.log('Valery: snapshots, interpolación angular, cabina, controles y HUD conservados OK.');

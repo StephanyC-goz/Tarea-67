@@ -55,7 +55,7 @@ WASD caminar, Shift correr, Espacio saltar/levantarse, C/Ctrl agacharse, V cambi
 - `api/`, `config/`, páginas PHP y `database/`: aplicación y datos.
 - `scripts/`: pruebas vigentes y verificaciones históricas útiles.
 - `referencias/`: fotografías originales del campus y planos de referencia.
-- `FASE_1_MOVIMIENTO.md`, `FASE_2_GRAFICOS.md`, `FASE_3_INTERACCIONES.md`, `FASE_4_INTERFAZ.md`: documentación técnica de funciones integradas.
+- `FASE_1_MOVIMIENTO.md`, `FASE_2_GRAFICOS.md`, `FASE_3_INTERACCIONES.md`, `FASE_4_INTERFAZ.md` y `FASE_06_NAVEGACION_VERTICAL.md`: documentación técnica de funciones integradas.
 
 El progreso educativo se guarda localmente en el navegador por modo/perfil. Las recompensas, carnet y productos son virtuales. El modelo no es un plano constructivo ni una ruta de evacuación certificada. No expongas la instalación a Internet sin una revisión de seguridad.
 
@@ -89,7 +89,7 @@ Consulta [FASE_03_MOVIMIENTO.md](FASE_03_MOVIMIENTO.md) para los detalles y prue
 
 ## Evolución
 
-Consulta [EVOLUCION_R11.md](EVOLUCION_R11.md) y los documentos de fases para el alcance de las funciones existentes.
+Consulta [EVOLUCION_R11.md](EVOLUCION_R11.md) y los documentos de fases para el alcance de las funciones existentes, incluida la corrección de navegación vertical de [Fase 6](FASE_06_NAVEGACION_VERTICAL.md).
 
 ## Pirámide SENATI: ocho plantas
 
