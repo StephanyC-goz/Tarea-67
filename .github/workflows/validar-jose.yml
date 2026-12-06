@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   verify:
-    name: Pruebas y compilación
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: Pruebas, compilación y WebGL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: fachada-1
@@ -57,6 +57,25 @@ jobs:
 
       - name: Compilar frontend
         run: npm run build
+
+      - name: Instalar Playwright para pruebas WebGL
+        run: npm install --no-save --package-lock=false playwright@1.51.1
+
+      - name: Instalar Chromium y dependencias
+        run: npx playwright install --with-deps chromium
+
+      - name: Probar renderizado WebGL y perfiles gráficos
+        run: node scripts/verificar-webgl.mjs
+
+      - name: Guardar capturas WebGL
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: senati-world-jose-webgl
+          path: |
+            fachada-1/webgl-*.png
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Guardar frontend compilado como artefacto de prueba
         uses: actions/upload-artifact@v4
