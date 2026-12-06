@@ -36,3 +36,28 @@ export function stairBase(st,ground,floor,prevZ,count){
  return base>=0&&base<count-1&&ground.includes(st)===(base===0)?base:null;
 }
 export function isTyping(e){return Boolean(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'));}
+
+ // Fase 3: extensiones visuales y de entrada; la física original permanece intacta.
+export function angleDelta(from,to){return Math.atan2(Math.sin(to-from),Math.cos(to-from));}
+export function dampAngle(from,to,rate,dt){return from+angleDelta(from,to)*(1-Math.exp(-rate*Math.max(0,dt)));}
+export function clampZoom(value,delta,min,max){return Math.max(min,Math.min(max,value+delta));}
+export function motionState({seated=false,crouched=false,airborne=false,falling=false,landing=false,speed=0,running=false}={}){return seated?'seated':airborne?(falling?'falling':'jumping'):landing?'landing':crouched?'crouched':speed>.15?(running?'running':'walking'):'idle';}
+export function inputFocused(doc=globalThis.document){return !!doc?.activeElement?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]');}
+export function dispatchGameAction(k,target=globalThis.window){const code={' ':'Space',c:'KeyC',e:'KeyE',v:'KeyV'}[k];if(code&&target)for(const type of ['keydown','keyup'])target.dispatchEvent(new KeyboardEvent(type,{key:k,code,bubbles:true,cancelable:true}));}
+export function createGamepadInput(keys,{onLook=()=>{},onAction=()=>{},getPads=()=>globalThis.navigator?.getGamepads?.()||[]}={}){
+ const held=new Set(),buttons=new Set();let armed=false,index=null;
+ const ev=k=>({key:k,code:'Pad:'+k});
+ function clear(){for(const k of held)keys.delete(ev(k));held.clear();buttons.clear();armed=false;index=null;}
+ function update(dt,enabled,allowed){
+  if(!enabled||!allowed){clear();return;}let p;try{p=Array.from(getPads()).find(p=>p?.connected&&p.mapping==='standard');}catch{clear();return;}if(!p){clear();return;}
+  if(index!==p.index){clear();index=p.index;}
+  const axis=n=>Number.isFinite(p.axes[n])?p.axes[n]:0,press=n=>!!p.buttons[n]?.pressed;
+  const x=axis(0),z=axis(1),rx=axis(2),ry=axis(3);
+  if(!armed){armed=Math.hypot(x,z)<.22&&Math.hypot(rx,ry)<.22&&![0,1,2,3,4,12,13,14,15].some(press);return;}
+  const next=new Set();if(x<-.25||press(14))next.add('a');if(x>.25||press(15))next.add('d');if(z<-.25||press(12))next.add('w');if(z>.25||press(13))next.add('s');if(press(4))next.add('shift');
+  for(const k of held)if(!next.has(k))keys.delete(ev(k));for(const k of next)keys.add(ev(k));held.clear();for(const k of next)held.add(k);
+  const dead=v=>Math.abs(v)<.22?0:Math.sign(v)*(Math.abs(v)-.22)/.78;onLook(dead(rx)*Math.min(.05,dt)*420,dead(ry)*Math.min(.05,dt)*420);
+  for(const [n,k] of [[0,' '],[1,'c'],[2,'e'],[3,'v']]){if(press(n)){if(!buttons.has(n))onAction(k);buttons.add(n);}else buttons.delete(n);}
+ }
+ return {update,clear};
+}

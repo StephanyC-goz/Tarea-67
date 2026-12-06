@@ -6,9 +6,10 @@
   "scripts": {
     "build": "vite build",
     "watch": "vite build --watch",
-    "check": "node scripts/verificar-movimiento.mjs && node scripts/verificar-graficos.mjs && node scripts/verificar-v20-fusion.mjs && node scripts/verificar-interacciones.mjs && node scripts/verificar-hall.mjs && node scripts/verificar-fase4.mjs && node scripts/verificar-education.mjs && node scripts/verificar-limpieza.mjs && node scripts/verificar-valery.mjs && node scripts/verificar-v22.mjs && node scripts/verificar-r6.mjs && node scripts/verificar-r7.mjs && node scripts/verificar-r8.mjs && node scripts/verificar-r9.mjs && node scripts/verificar-r10.mjs && node scripts/verificar-r11.mjs",
+    "check": "node scripts/verificar-movimiento.mjs && node scripts/verificar-graficos.mjs && node scripts/verificar-v20-fusion.mjs && node scripts/verificar-interacciones.mjs && node scripts/verificar-hall.mjs && node scripts/verificar-fase4.mjs && node scripts/verificar-education.mjs && node scripts/verificar-limpieza.mjs && node scripts/verificar-valery.mjs && node scripts/verificar-v22.mjs && node scripts/verificar-r6.mjs && node scripts/verificar-r7.mjs && node scripts/verificar-r8.mjs && node scripts/verificar-r9.mjs && node scripts/verificar-r10.mjs && node scripts/verificar-r11.mjs && node scripts/verificar-fase3.mjs",
     "check:graficos": "node scripts/verificar-graficos.mjs",
-    "check:historico": "node scripts/verificar-proyecto.cjs && node scripts/verificar-v10.mjs && node scripts/verificar-exterior.mjs"
+    "check:historico": "node scripts/verificar-proyecto.cjs && node scripts/verificar-v10.mjs && node scripts/verificar-exterior.mjs",
+    "check:fase3": "node scripts/verificar-fase3.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
