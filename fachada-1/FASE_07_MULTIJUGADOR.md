@@ -1,16 +1,18 @@
-# SENATI WORLD — Fase 7: visibilidad social por planta
+# SENATI WORLD — Fase 7: sincronización visual y visibilidad por planta
 
 ## Objetivo
 
-Evitar que las etiquetas de nombre de jugadores remotos atraviesen losas o aparezcan desde plantas distintas durante la exploración multijugador.
+Mejorar la representación de jugadores remotos durante el movimiento multijugador y evitar que las etiquetas de nombre atraviesen losas o aparezcan desde plantas distintas.
 
 ## Cambios
 
 - Se añade `peerVisibleOnFloor` al módulo independiente `src/valery-sync.js`.
 - La visibilidad de las etiquetas considera la planta sincronizada y la separación vertical real.
-- Se conserva una tolerancia de movimiento para que los jugadores puedan verse al transitar por el mismo núcleo de escaleras.
-- Se mantiene intacta la interpolación de posición, el movimiento, los ascensores, la arquitectura y la sincronización de presencia.
-- Se añaden pruebas para misma planta, transición por escaleras, planta diferente y datos inválidos.
+- Se conserva una tolerancia de movimiento para que dos jugadores puedan verse al transitar por el mismo núcleo de escaleras.
+- `samplePeer` interpola las magnitudes continuas de velocidad, progreso del salto, altura del salto y nivel de voz entre snapshots.
+- Los estados discretos, como animación activa, postura, planta y estado social, conservan el valor del snapshot más reciente.
+- Se amplían las pruebas para cubrir la interpolación visual, la visibilidad por planta, la transición por escaleras y datos inválidos.
+- Se mantiene intacta la interpolación de posición y rotación, el movimiento local, los ascensores, la arquitectura y el protocolo de presencia.
 
 ## Validación
 
@@ -22,8 +24,8 @@ npm run check
 npm run build
 ```
 
-La prueba automatizada verifica la regla de visibilidad. La revisión visual final requiere dos sesiones multijugador en Laragon y comprobar etiquetas desde plantas contiguas y durante el uso de escaleras y ascensores.
+Las pruebas automatizadas verifican el comportamiento numérico de la interpolación y las reglas de visibilidad. La revisión visual final requiere dos sesiones multijugador en Laragon para comparar marcha, carrera, saltos, voz y etiquetas desde plantas contiguas.
 
 ## Alcance
 
-Este cambio afecta únicamente a las etiquetas flotantes de identidad de jugadores remotos. No oculta ni modifica los modelos de avatar ni cambia la lógica de movimiento o de sincronización.
+Los cambios afectan únicamente a la interpolación visual de los avatares remotos y a las etiquetas de identidad. No cambian la física, la lógica de movimiento local, la distribución arquitectónica ni los datos persistidos.
