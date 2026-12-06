@@ -19,9 +19,9 @@ try {
   await page.selectOption('#avatar-hair-style', 'ponytail');
   await page.selectOption('#avatar-expression', 'wink');
   await page.selectOption('#avatar-outfit', 'casual');
-  await page.locator('#avatar-hair').fill('#6945c9');
-  await page.locator('#avatar-shirt').fill('#8b3246');
-  await page.locator('#avatar-height').fill('108');
+  await page.locator('#avatar-hair').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));},'#6945c9');
+  await page.locator('#avatar-shirt').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));},'#8b3246');
+  await page.locator('#avatar-height').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));},'108');
   await page.screenshot({ path: 'webgl-avatar-editor.png', timeout: 60000 });
   await page.locator('#avatar-save').click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('senati-avatar-profile-v1')));
