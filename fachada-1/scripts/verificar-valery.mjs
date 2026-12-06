@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {pushSnapshot,samplePeer,liftPosition,liftDoorOpen,peerVisibleOnFloor} from '../src/valery-sync.js';
+import {pushSnapshot,samplePeer,liftPosition,liftDoorOpen} from '../src/valery-sync.js';
+import {samplePeerMotion,peerVisibleOnFloor} from '../src/valery-motion-sync.js';
 import {stairBase} from '../src/movement-core.js';
 import fs from 'node:fs';
 const p=(seen,x,yaw=0)=>({seen,x,y:0,z:0,yaw});const list=[];
@@ -7,12 +8,12 @@ pushSnapshot(list,p(10,0,3.1),10);pushSnapshot(list,p(11,4,-3.1),11);pushSnapsho
 const sample=samplePeer(list,p(11,4),10.86);assert(Math.abs(sample.x-2)<1e-6);assert(Math.abs(Math.abs(sample.yaw)-Math.PI)<.05);
 pushSnapshot(list,p(12,20),12);assert.equal(list.length,1);
 
-// Las magnitudes de animación deben interpolarse entre snapshots, no saltar.
+// Las magnitudes de animación se suavizan sin modificar el módulo base protegido.
 const motion=[];
 const motionPeer=(seen,values)=>({ ...p(seen,values.x,values.yaw||0), ...values });
 pushSnapshot(motion,motionPeer(20,{x:0,speed:0,jumpProgress:0,jumpHeight:0,voiceLevel:0,anim:'idle'}),20);
 pushSnapshot(motion,motionPeer(22,{x:4,speed:4,jumpProgress:1,jumpHeight:1.6,voiceLevel:.8,anim:'run'}),22);
-const smoothMotion=samplePeer(motion,motionPeer(22,{x:4}),21.36);
+const smoothMotion=samplePeerMotion(motion,motionPeer(22,{x:4}),21.36);
 assert.equal(smoothMotion.x,2);
 assert.equal(smoothMotion.speed,2,'La velocidad debe interpolarse suavemente.');
 assert.equal(smoothMotion.jumpProgress,.5,'El progreso del salto debe interpolarse suavemente.');
@@ -33,5 +34,5 @@ assert.equal(stairBase(upperStair,[groundStair],7,-4.1,8),6,'Debe permitir bajar
 assert.equal(stairBase(upperStair,[groundStair],7,2,8),null,'No debe intentar subir por encima del piso 8.');
 const php=fs.readFileSync(new URL('../multiplayer-valery.php',import.meta.url),'utf8');
 assert(php.includes('WORLD_PYRAMID_FLOORS = 8'),'El multijugador debe declarar ocho plantas.');
-assert(php.includes('stairBase(c,building.ground.stairs,currentFloor,prevZ,WORLD_PYRAMID_FLOORS)'),'La navegación por escaleras debe usar el máximo compartido, no un límite histórico.');for(const s of ['solvePlantedFoot','renderLiftCabins','classDoorQueue','samplePeer(r.snapshots','currentPresence()','mpGameHUD','speedBoost(mpInteractPanel.session)','ATRIO anterior'])assert(php.includes(s),s);
-console.log('Valery: snapshots, interpolación de movimiento y animación, cabina, controles y HUD conservados OK.');
+assert(php.includes('stairBase(c,building.ground.stairs,currentFloor,prevZ,WORLD_PYRAMID_FLOORS)'),'La navegación por escaleras debe usar el máximo compartido, no un límite histórico.');for(const s of ['solvePlantedFoot','renderLiftCabins','classDoorQueue','samplePeerMotion(r.snapshots','peerVisibleOnFloor','currentPresence()','mpGameHUD','speedBoost(mpInteractPanel.session)','ATRIO anterior'])assert(php.includes(s),s);
+console.log('Valery: snapshots, interpolación visual, visibilidad por planta, cabina, controles y HUD conservados OK.');

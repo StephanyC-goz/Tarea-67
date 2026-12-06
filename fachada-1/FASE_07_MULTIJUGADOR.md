@@ -6,13 +6,13 @@ Mejorar la representación de jugadores remotos durante el movimiento multijugad
 
 ## Cambios
 
-- Se añade `peerVisibleOnFloor` al módulo independiente `src/valery-sync.js`.
-- La visibilidad de las etiquetas considera la planta sincronizada y la separación vertical real.
-- Se conserva una tolerancia de movimiento para que dos jugadores puedan verse al transitar por el mismo núcleo de escaleras.
-- `samplePeer` interpola las magnitudes continuas de velocidad, progreso del salto, altura del salto y nivel de voz entre snapshots.
+- El módulo base `src/valery-sync.js` se conserva sin modificaciones.
+- Se incorpora el adaptador independiente `src/valery-motion-sync.js` para extender la representación visual de jugadores remotos.
+- El adaptador interpola velocidad, progreso del salto, altura del salto y nivel de voz entre snapshots.
 - Los estados discretos, como animación activa, postura, planta y estado social, conservan el valor del snapshot más reciente.
-- Se amplían las pruebas para cubrir la interpolación visual, la visibilidad por planta, la transición por escaleras y datos inválidos.
-- Se mantiene intacta la interpolación de posición y rotación, el movimiento local, los ascensores, la arquitectura y el protocolo de presencia.
+- La visibilidad de las etiquetas considera la planta sincronizada y la separación vertical real, con una tolerancia durante el tránsito por escaleras.
+- Se amplían las pruebas para cubrir interpolación visual, visibilidad por planta, transición por escaleras y datos inválidos.
+- Se mantiene intacta la física, el movimiento local, los ascensores, la arquitectura y el protocolo de presencia.
 
 ## Validación
 
@@ -28,4 +28,4 @@ Las pruebas automatizadas verifican el comportamiento numérico de la interpolac
 
 ## Alcance
 
-Los cambios afectan únicamente a la interpolación visual de los avatares remotos y a las etiquetas de identidad. No cambian la física, la lógica de movimiento local, la distribución arquitectónica ni los datos persistidos.
+Los cambios afectan únicamente a la interpolación visual de avatares remotos y a las etiquetas de identidad. No cambian la física, la lógica de movimiento local, la distribución arquitectónica ni los datos persistidos.
