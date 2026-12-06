@@ -17,4 +17,8 @@ export {insideFootprint, canCrossBuilding, canOccupyPyramidInterior} from './ext
 import {EV52_GROUND, EV52_ROOMS} from './ev52-layout.js';
 export const ag = (floor = 1) => floor === 0 ? EV52_GROUND.rooms : EV52_ROOMS;
 
-export {enableWorldWeather,applyGraphicsQuality,applyVisualClimate,renderEnhanced,getQuality,getAdaptive,setAdaptiveResolution,getContact,setContact} from './calidad-grafica.js';
+export {enableWorldWeather,applyGraphicsQuality,applyVisualClimate,renderEnhanced,getQuality,getAdaptive,setAdaptiveResolution,getContact,setContact,mountVisualControls,getVisualSettings,setPhotoVisual,enableInteriorLighting} from './calidad-grafica.js';
+
+export {installFootballInput} from './football-r22.js';
+
+export {SOCIAL_REVISION} from './network-social-r45.js';

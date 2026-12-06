@@ -1,0 +1,104 @@
+{
+  "cap_blue": [
+    4,
+    "head"
+  ],
+  "cap_rose": [
+    5,
+    "head"
+  ],
+  "pack_tech": [
+    6,
+    "back"
+  ],
+  "pack_mint": [
+    7,
+    "back"
+  ],
+  "shirt_plum": [
+    5,
+    "shirt"
+  ],
+  "shirt_sand": [
+    5,
+    "shirt"
+  ],
+  "celebrate": [
+    7,
+    "gesture"
+  ],
+  "salute": [
+    6,
+    "gesture"
+  ],
+  "uniform_navy": [
+    8,
+    "shirt"
+  ],
+  "uniform_ice": [
+    8,
+    "shirt"
+  ],
+  "shoes_cloud": [
+    6,
+    "shoes"
+  ],
+  "shoes_graphite": [
+    5,
+    "shoes"
+  ],
+  "hair_copper": [
+    6,
+    "hair"
+  ],
+  "hair_ink": [
+    7,
+    "hair"
+  ],
+  "hat_navy": [
+    6,
+    "head"
+  ],
+  "hat_mint": [
+    6,
+    "head"
+  ],
+  "glasses_steel": [
+    7,
+    "face"
+  ],
+  "glasses_amber": [
+    7,
+    "face"
+  ],
+  "phone_ocean": [
+    4,
+    "phone"
+  ],
+  "phone_dusk": [
+    4,
+    "phone"
+  ],
+  "phone_forest": [
+    5,
+    "phone"
+  ],
+  "clap_eti": [
+    5,
+    "gesture"
+  ],
+  "dance_eti": [
+    8,
+    "gesture"
+  ],
+  "scholar": [
+    0,
+    "head",
+    "academy_complete"
+  ],
+  "pack_edu": [
+    0,
+    "back",
+    "sql"
+  ]
+}

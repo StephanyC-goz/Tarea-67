@@ -1,0 +1,40 @@
+name: Fase 11 R48 - audio Web Audio real
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/src/campus-audio-r48.js'
+      - 'fachada-1/src/interaction-core.js'
+      - 'fachada-1/src/game-ui.js'
+      - 'fachada-1/src/recorrer.js'
+      - 'fachada-1/multiplayer-valery.php'
+      - 'fachada-1/scripts/verificar-audio-r48*'
+      - '.github/workflows/audio-r48.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - run: php -l multiplayer-valery.php && node scripts/verificar-audio-r48.mjs
+      - run: npm ci --no-audit --no-fund && npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install chromium
+      - run: node scripts/verificar-audio-r48-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados-audio-r48
+          path: fachada-1/r48-resultados-audio.json
+          if-no-files-found: ignore

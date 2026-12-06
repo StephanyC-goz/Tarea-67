@@ -9,7 +9,7 @@ export default defineConfig({
     outDir: 'public/assets',
     emptyOutDir: true,
     rollupOptions: {
-      input: { editor: 'src/editor.js', simulator: 'src/simulator.js', recorrer: 'src/recorrer.js', 'exterior-preview': 'src/exterior-preview.js', 'multiplayer-three': 'src/multiplayer-three.js', 'avatar-editor': 'src/avatar-editor.js' },
+      input: { editor: 'src/editor.js', simulator: 'src/simulator.js', recorrer: 'src/recorrer.js', 'exterior-preview': 'src/exterior-preview.js', 'multiplayer-three': 'src/multiplayer-three.js' },
       preserveEntrySignatures: 'exports-only',
       output: {
         entryFileNames: '[name].js',

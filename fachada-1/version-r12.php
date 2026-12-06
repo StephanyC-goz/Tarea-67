@@ -1,0 +1,2 @@
+<?php
+header('Content-Type: text/plain; charset=utf-8');header('Cache-Control: no-store');echo "SENATI WORLD R12 - FASE 1\n";foreach(['src/graphics-core.js'=>'visualFeatures','src/calidad-grafica.js'=>'mountVisualControls','multiplayer-valery.php'=>'photoExposure','public/assets/multiplayer-three.js'=>'setPhotoVisual'] as $file=>$marker){$p=__DIR__.'/'.$file;echo $file.': '.(is_file($p)&&strpos(file_get_contents($p),$marker)!==false?'OK':'FALTA ACTUALIZAR O COMPILAR')."\n";}

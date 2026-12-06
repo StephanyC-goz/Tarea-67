@@ -1,0 +1,37 @@
+name: Fase 1 R40 - comparativa WebGL real
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/scripts/comparar-graficos-r40.mjs'
+      - '.github/workflows/graficos-r40.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:graficos && npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install chromium
+      - run: node scripts/comparar-graficos-r40.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comparativa-real-r40
+          path: |
+            fachada-1/webgl-r40-*.png
+            fachada-1/webgl-r40-metricas.json
+          if-no-files-found: ignore

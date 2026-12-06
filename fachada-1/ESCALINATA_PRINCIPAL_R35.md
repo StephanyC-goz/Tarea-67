@@ -1,0 +1,3 @@
+# Escalinata R35
+
+Corrección de captura R34: las contrahuellas ocre estaban dentro de los bloques de concreto. Se desplazan al exterior de cada cara +Z. La huella principal usa concreto pigmentado ocre, no una rampa. Se rellena el murete azul hasta coronación continua, conservando el acceso lateral, el desnivel de 1.15 m y las cuatro líneas de pasamanos. Se añade identificador de escalinata independiente del café al HUD. Se comprueba el orden de intersección de rayos con contrahuellas y bloques en tres escalas. No se modifican edificios ni otras zonas. Pendiente inspección visual de la captura del juego.

@@ -1,0 +1,49 @@
+// R44: content and visual feedback only. No architecture, physics or economy.
+export const INTERACTION_REVISION='INTERACTION-F5-R44';
+export const LAB_CASES=Object.freeze([
+ {id:'network',title:'Diagnóstico de conectividad',description:'Una computadora no llega al servidor de la red local. Debes localizar el problema sin cambiar la configuración.',steps:[
+ {q:'El cable está desconectado. ¿Qué compruebas primero?',answers:['Conexión física del cable','Contraseña del servidor','Resolución del monitor'],correct:0,why:'Comprueba el medio físico antes de cambiar el direccionamiento.'},
+ {q:'El enlace ya funciona. ¿Qué comando consulta la configuración IPv4 en Windows?',answers:['mkdir','ipconfig','dir'],correct:1,why:'ipconfig muestra dirección, máscara y puerta de enlace.'},
+ {q:'La configuración es correcta. ¿Qué prueba básica intenta alcanzar otra dirección IP?',answers:['format','tasklist','ping'],correct:2,why:'ping comprueba respuestas ICMP; su ausencia no demuestra por sí sola que el equipo esté apagado.'}]},
+ {id:'code',title:'Depuración de algoritmos',description:'Un programa calcula el promedio de tres notas ingresadas por el usuario.',steps:[
+ {q:'¿Qué haces antes de calcular?',answers:['Dividir la suma entre dos','Validar que cada entrada sea numérica y esté entre 0 y 20','Eliminar una nota'],correct:1,why:'La validación impide resultados fuera del dominio de las notas.'},
+ {q:'Las notas son 12, 15 y 18. ¿Cuál es el promedio?',answers:['15','45','16'],correct:0,why:'La suma es 45; divide entre las tres notas.'},
+ {q:'¿Cómo compruebas el comportamiento de la validación?',answers:['Prueba sólo una nota válida','Cambia los resultados a mano','Prueba límites y valores inválidos'],correct:2,why:'Las pruebas de límites y entradas inválidas verifican la condición de aceptación.'}]},
+ {id:'security',title:'Seguridad en el laboratorio',description:'Un compañero recibe un mensaje inesperado que solicita su contraseña institucional.',steps:[
+ {q:'¿Qué haces con el enlace?',answers:['Abrirlo para comprobar si funciona','Reenviarlo a todo el grupo','No abrirlo y verificar por un canal oficial'],correct:2,why:'Evita enlaces sospechosos; confirma por un canal confiable.'},
+ {q:'¿Qué medida reduce el riesgo si una contraseña se filtra?',answers:['Segundo factor de autenticación','Compartir la clave','Usar la misma clave en todas las cuentas'],correct:0,why:'Un factor adicional dificulta el acceso no autorizado.'},
+ {q:'¿Qué haces al terminar de utilizar una PC compartida?',answers:['Dejar la sesión abierta','Cerrar sesión y retirar tus archivos personales','Guardar la contraseña en el navegador'],correct:1,why:'Cerrar sesión protege los datos de la siguiente persona que use la estación.'}]}
+]);
+export const SERVICE_TOPICS=Object.freeze([
+ {title:'Orientación académica',text:'Simulación: consulta las especialidades ETI y los retos disponibles en la Tablet (H). Para información oficial de matrícula, horarios o trámites, contacta al personal real de SENATI.'},
+ {title:'Ubicar instalaciones',text:'Abre Tablet ETI → Directorio y destinos. Selecciona un punto del modelo para mostrar su distancia y planta. No es una ruta de evacuación ni un servicio de navegación real.'},
+ {title:'Uso de laboratorios',text:'Acércate a una PC y pulsa E. En multijugador, espera que el servidor confirme la reserva. Libera el puesto al regresar al recorrido.'},
+ {title:'Servicios y seguridad',text:'Respeta las señalizaciones y consulta al personal responsable. La cafetería y los créditos son virtuales; las prácticas de seguridad no sustituyen instrucciones oficiales.'}
+]);
+export const COLLAB_PROMPT='Reto de equipo: una PC no llega al servidor. Propón 3 comprobaciones de red en orden y explica por qué. Comparemos respuestas por chat.';
+export function promptTone({available=true,status='',seated=false}={}){if(seated)return 'active';if(!available)return /ocupad|reservad/i.test(status)?'occupied':'blocked';return 'ready';}
+export function promptIdentity(a){return a?.id||[a?.kind||'',a?.floor??'',Number(a?.x||0).toFixed(2),Number(a?.z||0).toFixed(2)].join(':');}
+export function shouldPromptSound(previous,next,now,lastAt){return !!next&&previous!==next&&now-lastAt>=1100;}
+export function openLabPractice(panel,onReturn=()=>{}){const back={key:'0',label:'Volver',value:'back'};function menu(){panel.open('Laboratorio · prácticas guiadas','Selecciona un caso de diagnóstico. Son ejercicios simulados, sin comandos reales ni recompensas adicionales.',LAB_CASES.map((c,i)=>({key:String(i+1),label:c.title,value:c.id})).concat(back),id=>{if(id==='back')return onReturn();const c=LAB_CASES.find(v=>v.id===id);if(c)step(c,0,0);});}function step(c,i,score){const q=c.steps[i];if(!q)return panel.open('Práctica finalizada',c.title+' · '+score+'/'+c.steps.length+' respuestas correctas al primer intento. Revisa los casos si necesitas reforzar.',[{key:'1',label:'Repetir caso',value:'again'},back],v=>v==='again'?step(c,0,0):menu());panel.open(c.title,c.description+' · Paso '+(i+1)+'/'+c.steps.length+' — '+q.q,q.answers.map((label,n)=>({key:String(n+1),label,value:n})).concat(back),v=>{if(v==='back')return menu();const ok=v===q.correct;panel.open(ok?'Respuesta correcta':'Revisa el diagnóstico',q.why,[{key:'1',label:'Continuar',value:'next'},back],next=>next==='next'?step(c,i+1,score+Number(ok)):menu());});}menu();}
+export function openServiceGuide(panel,returnTo){const menu=()=>panel.open('Atención estudiantil · simulación','Selecciona una consulta. Las respuestas son orientativas sobre el simulador, no trámites oficiales.',SERVICE_TOPICS.map((t,i)=>({key:String(i+1),label:t.title,value:i})).concat({key:'0',label:'Volver',value:'back'}),v=>{if(v==='back')return returnTo();const item=SERVICE_TOPICS[v];if(item)panel.open(item.title,item.text,[{key:'1',label:'Otra consulta',value:'menu'}],menu);});menu();}
+export function renderLabPractice(container,enabled=()=>true,onFeedback=()=>{}){container.replaceChildren();let chosen=null,index=0,score=0;const node=(tag,text)=>{const el=document.createElement(tag);if(text)el.textContent=text;return el;};function button(label,action){const b=node('button',label);b.type='button';b.onclick=()=>{if(enabled())action();};return b;}function menu(){container.replaceChildren(node('p','Prácticas de diagnóstico · ejercicios simulados, sin modificar la reserva ni otorgar créditos.'));for(const c of LAB_CASES)container.append(button(c.title,()=>{chosen=c;index=score=0;question();}));}function question(){const q=chosen.steps[index];if(!q){container.replaceChildren(node('strong','Resultado: '+score+'/'+chosen.steps.length),button('Volver a las prácticas',menu));return;}container.replaceChildren(node('strong',chosen.title+' · '+(index+1)+'/'+chosen.steps.length),node('p',q.q));for(const [i,label] of q.answers.entries())container.append(button(label,()=>{const ok=i===q.correct;score+=Number(ok);onFeedback(ok);container.replaceChildren(node('strong',ok?'Respuesta correcta':'Revisa el diagnóstico'),node('p',q.why),button('Continuar',()=>{index++;question();}),button('Volver a las prácticas',menu));}));container.append(button('Volver',menu));}menu();}
+
+// Optional session NPC: holographic assistant above the existing solid brochure stand.
+// No registration as a player, interaction target, wall, seat or architectural object.
+let guideEnabled=false;
+export function sessionGuideEnabled(){return guideEnabled;}
+export function setSessionGuideEnabled(value){guideEnabled=!!value;return guideEnabled;}
+export function findGuideAnchor(building){const hall=building?.interior?.getObjectByName('Hall central SENATI · primer piso según fotos');if(!hall||hall.userData.visualRevision!=='ATRIO-R3')return null;const sx=building.scaleX||1,sz=building.scaleZ||1,near=(a,b)=>Math.abs(a-b)<.016;const anchor=hall.children.find(o=>{const g=o.geometry?.parameters;return o.isMesh&&g&&near(g.width,.30*sx)&&near(g.height,1.6)&&near(g.depth,.60*sz)&&near(o.position.x,-6.60*sx)&&near(o.position.y,.90)&&near(o.position.z,6.60*sz);});if(!anchor||Math.min(sx,sz)<.80)return null;return anchor;}
+export function createSessionGuide(THREE,parent){
+ let group=null,arm=null,current=null;
+ function dispose(){if(!group)return;group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});group.removeFromParent();group=null;arm=null;current=null;}
+ function clear(){dispose();setSessionGuideEnabled(false);}
+ function build(anchor){group=new THREE.Group();group.name='Asistente virtual R44 · sesión local';group.userData.sessionNPC=true;group.rotation.y=Math.PI/2;
+ const box=(host,c,w,h,d,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.33,roughness:.6,transparent:true,opacity:.83,depthWrite:false}));mesh.position.set(x,y,z);host.add(mesh);return mesh;};
+ box(group,'#2869a9',.16,.20,.095,0,.27,0);box(group,'#8dcbed',.14,.14,.12,0,.45,0);box(group,'#254c7d',.15,.036,.12,0,.53,0);
+ for(const sign of [-1,1]){box(group,'#244f80',.062,.16,.07,sign*.045,.08,0);box(group,'#182c46',.069,.035,.085,sign*.045,.015,.008);box(group,'#182c46',.022,.021,.006,sign*.035,.46,.064);}
+ box(group,'#2869a9',.045,.17,.055,-.115,.27,0);arm=new THREE.Group();arm.position.set(.105,.36,0);group.add(arm);box(arm,'#2869a9',.045,.15,.055,0,-.075,0);box(arm,'#8dcbed',.045,.045,.055,0,-.166,0);
+ parent.add(group);current=anchor;}
+ function tick(building,active,floor,time=0){if(!guideEnabled||!active){dispose();return;}const anchor=findGuideAnchor(building);if(!anchor){dispose();return;}if(current!==anchor){dispose();build(anchor);}group.visible=floor===0;if(!group.visible)return;anchor.updateWorldMatrix(true,false);const pos=anchor.getWorldPosition(new THREE.Vector3());group.position.set(pos.x,pos.y+.825+Math.sin(time*.002)*.022,pos.z);arm.rotation.z=-.65-Math.sin(time*.004)*.45;}
+ return {tick,clear};
+}

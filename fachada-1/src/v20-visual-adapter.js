@@ -48,10 +48,10 @@ function enhanced(mat,kind){
   if(mat.map&&mat.map.rotation){for(const key of ['normalMap','roughnessMap','aoMap']){const tex=out[key].clone();tex.rotation=mat.map.rotation;tex.center.copy(mat.map.center);tex.offset.copy(mat.map.offset);tex.needsUpdate=true;out[key]=tex;}}
  }else if(kind==='glass'){
   out=facadeGlass({color:mat.color.clone(),opacity:mat.transparent?mat.opacity:1,office:!mat.transparent});
-  out.side=mat.side;out.depthWrite=mat.depthWrite;out.transparent=mat.transparent;out.opacity=mat.opacity;out.roughness=.16;out.envMapIntensity=2.2;out.clearcoat=.85;out.clearcoatRoughness=.10;
+  out.side=mat.side;out.depthWrite=mat.depthWrite;out.transparent=mat.transparent;out.opacity=mat.opacity;out.roughness=.27;out.envMapIntensity=.85;out.clearcoat=.28;out.clearcoatRoughness=.24;
  }else if(kind==='panel'){out=corporatePanel(mat.color.clone());}
  else if(kind==='paint'){out=vehiclePaint(mat.color.getHexString().replace(/^/,'#')).clone();}
- else if(kind==='foliage'){out=mat.clone();out.roughness=.78;out.metalness=0;out.emissive.copy(mat.color);out.emissiveIntensity=.055;}
+ else if(kind==='foliage'){out=mat.clone();out.roughness=.92;out.metalness=0;out.emissive.copy(mat.color);out.emissiveIntensity=.035;out.color.multiplyScalar(.97);}
  else if(kind==='steel'){out=mat.clone();out.metalness=.75;out.roughness=.35;}
  else if(kind==='letters'||kind==='lamp'||kind==='sign'){
   out=new THREE.MeshStandardMaterial({color:mat.color.clone(),map:mat.map||null,roughness:kind==='letters'?.25:.55,metalness:0,emissive:kind==='lamp'?0xffdfa8:0xdbeafe,emissiveIntensity:kind==='lamp'?.65:.20,emissiveMap:mat.map||null});

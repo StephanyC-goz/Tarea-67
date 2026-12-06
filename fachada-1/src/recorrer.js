@@ -3,17 +3,17 @@ import {attachShopWear} from './world-shop.js';
 import {createWorldLoading,submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
-import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
+import {createSessionGuide} from './campus-experiences-r44.js';
+import {campusSound,playCampusSound,surfaceFor} from './campus-audio-r48.js';
+import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition,cafeAmbience} from './interaction-core.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {advanceJump,sweepAxes,damp,gameKey,movementKeys,movementVector,stairBase,isTyping} from './movement-core.js';
+import {MOVEMENT_REVISION,smoothAngle,cameraZoom,motionLabel,textFocus,inputBlocked,createGamepadInput,dispatchGameAction,readCameraPrefs,saveCameraPrefs} from './movement-camera-r42.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { createSceneModel } from './scene-models.js';
-import { createAvatarRig } from './avatar-core.js';
-import { loadAvatarProfile } from './avatar-profile.js';
-import { PYRAMID_DEFAULT_FLOORS, clampPyramidFloorCount } from './floor-config.js';
-import { createGamepadController, gamepadMovementVector } from './gamepad-controls.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
 import {mountMobileControls,isTouchDevice} from './mobile-controls.js';
-import {mountGraphicsQuality,renderEnhanced,applyVisualClimate,enableWorldWeather} from './calidad-grafica.js';
+import {mountGraphicsQuality,renderEnhanced,applyVisualClimate,enableWorldWeather,enableInteriorLighting} from './calidad-grafica.js';
 import { isDefaultEntrancePerson, isOldFrontExitSign } from './exterior-campus.js';
 import { insideFootprint, canCrossBuilding, canOccupyPyramidInterior } from './exterior-navigation.js';
 import {roomsForFloor,ev52DeskPositions,DEFAULT_PYRAMID_WIDTH,DEFAULT_PYRAMID_DEPTH,DEFAULT_LEVEL_HEIGHT} from './ev52-layout.js';
@@ -30,9 +30,9 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 host.appendChild(renderer.domElement);
 const camera=new THREE.PerspectiveCamera(78,1,.08,320);
 camera.rotation.order='YXZ';
-const walk=new PointerLockControls(camera,renderer.domElement);let touchActive=false;const walkActive=()=>walk.isLocked||touchActive;
+const walk=new PointerLockControls(camera,renderer.domElement);let touchActive=false,hudCursor=false;const walkActive=()=>walk.isLocked||touchActive||hudCursor;
 walk.pointerSpeed=.85;
-const world=new THREE.Scene();world.background=new THREE.Color(0xbadbf2);
+const world=new THREE.Scene();const r44Guide=createSessionGuide(THREE,world);world.background=new THREE.Color(0xbadbf2);
 world.fog=new THREE.Fog(0xbadbf2,175,325);
 const hemi=new THREE.HemisphereLight(0xf6faff,0xbabcb2,2.0);world.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff9e8,1.45);sun.position.set(-34,67,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-50;sun.shadow.camera.right=50;sun.shadow.camera.top=50;sun.shadow.camera.bottom=-50;world.add(sun);
@@ -42,80 +42,79 @@ applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},'day');
 let frameSamples=0,lastFpsSample=0;
 let sceneRoot=new THREE.Group();world.add(sceneRoot);
 let furniture=new THREE.Group();sceneRoot.add(furniture);
-let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=PYRAMID_DEFAULT_FLOORS;
+let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
-let individualPhoto=false,localGesture='',gestureUntil=0;let walkVisual={fps:0};let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',onWear:equipped=>attachShopWear(THREE,avatarBody,equipped,{shirtMaterial:uniform,headY:1.94}),onExit:()=>{if(walk.isLocked)walk.unlock();stopTouch();gameHUD.hide();},onLogout:()=>{if(walk.isLocked)walk.unlock();stopTouch();submitExistingLogout();},onCapture:()=>{individualPhoto=true;},onShopGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+6000;},onGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Levántate o termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+3500;},onRespawn:()=>{if(seatedAt||restSeat||pcOpen||stairRoute){$('status').textContent='Levántate y finaliza la actividad antes de reaparecer.';return;}setFloor(0);resetCamera();},getTelemetry:()=>walkVisual,getName:()=>document.querySelector('.welcome')?.textContent?.replace(/^Hola,\s*/,'').replace(/\s*·\s*(Administrador|Alumno|Visitante)\s*$/,'').trim()||'Estudiante SENATI',getLocation:()=>kind==='piramide'&&building&&!insideFootprint(camera.position.x,camera.position.z,building.footprint)?'Exterior SENATI':kind==='piramide'?'Pirámide SENATI':'Aula de cómputo',getMap:n=>building&&kind==='piramide'?{area:n===0?building.campus.bounds:building.footprint,footprint:building.footprint,walls:building.floorWallBoxes?.[n]||[]}:null,getNotice:()=>$('status').textContent,graphicsOptions:()=>Array.from(graphicsQuality.select.options,o=>({value:o.value,label:o.textContent,active:o.value===graphicsQuality.value,apply:()=>graphicsQuality.apply(o.value)})),onClimate:value=>applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},value),getActions:()=>campusActions,onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?avatarRig.profile.shirtColor:THEMES[value])});
+let individualPhoto=false,localGesture='',gestureUntil=0;let walkVisual={fps:0};let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(active=>{keys.clear();velocity.set(0,0,0);walk.enabled=!active;},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',shopTHREE:THREE,controlOptions:()=>['sensitivity','fov','walkSmoothR42','walkPadR42'].map((id,i)=>{const el=$(id);return {label:['Sensibilidad','Campo visual','Zoom y aterrizaje suaves','Mando estándar'][i],type:el.type,min:el.min,max:el.max,step:el.step,value:el.type==='checkbox'?el.checked:el.value,apply:v=>{if(el.type==='checkbox')el.checked=v;else el.value=v;el.dispatchEvent(new Event(el.type==='checkbox'?'change':'input',{bubbles:true}));}};}),onWear:equipped=>attachShopWear(THREE,avatarBody,equipped,{shirtMaterial:uniform,shoeMaterials:[shoe],hairMaterials:[hair]}),onExit:()=>{if(walk.isLocked)walk.unlock();stopTouch();gameHUD.hide();},onLogout:()=>{if(walk.isLocked)walk.unlock();stopTouch();submitExistingLogout();},onCapture:()=>{individualPhoto=true;},onShopGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+6000;},onGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Levántate o termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+3500;},onRespawn:()=>{if(seatedAt||restSeat||pcOpen||stairRoute){$('status').textContent='Levántate y finaliza la actividad antes de reaparecer.';return;}setFloor(0);resetCamera();},getTelemetry:()=>walkVisual,getName:()=>document.querySelector('.welcome')?.textContent?.replace(/^Hola,\s*/,'').replace(/\s*·\s*(Administrador|Alumno|Visitante)\s*$/,'').trim()||'Estudiante SENATI',getLocation:()=>kind==='piramide'&&building&&!insideFootprint(camera.position.x,camera.position.z,building.footprint)?'Exterior SENATI':kind==='piramide'?'Pirámide SENATI':'Aula de cómputo',getMap:n=>building&&kind==='piramide'?{area:n===0?building.campus.bounds:building.footprint,footprint:building.footprint,walls:building.floorWallBoxes?.[n]||[]}:null,getNotice:()=>$('status').textContent,graphicsOptions:()=>Array.from(graphicsQuality.select.options,o=>({value:o.value,label:o.textContent,active:o.value===graphicsQuality.value,apply:()=>graphicsQuality.apply(o.value)})),onClimate:value=>applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},value),getActions:()=>campusActions,onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value])});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
-let thirdPerson=false,crouched=false,jumpHeight=0,jumpVelocity=0,eyeOffset=0,walkPhase=0,orbitDistance=3.2;
-function resetMotion(){keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=eyeOffset=0;crouched=false;}
+let thirdPerson=false,crouched=false,jumpHeight=0,jumpVelocity=0,eyeOffset=0,walkPhase=0,orbitDistance=3.2,visualOrbitDistance=3.2,visualWalkSpeed=0,landingVisual=0;
+function resetMotion(){keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=eyeOffset=0;crouched=false;visualWalkSpeed=landingVisual=0;}
 function grounded(){return jumpHeight===0&&jumpVelocity===0;}
 function jumpLimit(){return kind!=='piramide'||(building&&insideFootprint(camera.position.x,camera.position.z,building.footprint))?Math.max(0,H-1.90):1.2;}
 function tryJump(){if(!restSeat&&!interactPanel.active&&!seatedAt&&!pcOpen&&grounded()&&!stairRoute&&jumpLimit()>.15){crouched=false;jumpVelocity=4.4;}}
 enableWorldWeather(renderer,world,()=>started&&kind==='piramide'&&currentFloor===0&&building&&!insideFootprint(camera.position.x,camera.position.z,building.footprint));
+enableInteriorLighting(renderer,()=>kind!=='piramide'||currentFloor>0||!!building&&insideFootprint(camera.position.x,camera.position.z,building.footprint));
 function toggleCamera(){walkTransition.begin(viewCamera);interactionSound('camera');thirdPerson=!thirdPerson;$('crosshair').classList.toggle('visible',walkActive()&&!thirdPerson);const b=$('camera-mode');if(b){b.textContent=thirdPerson?'Cámara: tercera persona (V)':'Cámara: primera persona (V)';b.setAttribute('aria-pressed',String(thirdPerson));}}
 function toggleCrouch(){if(!restSeat&&!seatedAt&&grounded()){crouched=!crouched;}}
-const gamepad=createGamepadController({
- onAction(action){
-  if(!started||!walkActive()||pcOpen||interactPanel.active)return;
-  if(action==='jump'){if(restSeat||seatedAt)interaction();else tryJump();}
-  else if(action==='crouch')toggleCrouch();
-  else if(action==='interact')interaction();
-  else if(action==='camera')toggleCamera();
-  else if(action==='phone')window.dispatchEvent(new KeyboardEvent('keydown',{key:'h',code:'KeyH',bubbles:true}));
-  else if(action==='pause')window.dispatchEvent(new KeyboardEvent('keydown',{key:'F2',code:'F2',bubbles:true}));
- },
- onLook(x,y,dt){
-  if(!started||!walkActive()||pcOpen||interactPanel.active)return;
-  const sensitivity=walk.pointerSpeed||1;
-  camera.rotation.y-=x*dt*2.35*sensitivity;
-  camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-y*dt*1.8*sensitivity,-1.45,1.45);
- }
-});
 
-let sceneEntries=[{id:'piramide',name:`Pirámide SENATI · ${PYRAMID_DEFAULT_FLOORS} pisos`},{id:'aula',name:'Aula de cómputo · 20 estaciones'}];
+let sceneEntries=[{id:'piramide',name:'Pirámide SENATI · 6 pisos'},{id:'aula',name:'Aula de cómputo · 20 estaciones'}];
 const material=(color,roughness=.76,metalness=.0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const M={floor:material(0xdccfba),wall:material(0xe3e9ef),blue:material(0x1554a1,.55),blueEdge:material(0x10386d),metal:material(0x687b90,.48,.4),black:material(0x1e2b37),screen:new THREE.MeshStandardMaterial({color:0x114a66,emissive:0x0a526f,emissiveIntensity:.55,roughness:.30}),keys:material(0xd1dbe4),glass:new THREE.MeshPhysicalMaterial({color:0x8dc8e5,transparent:true,opacity:.38,depthWrite:false,roughness:.2,side:THREE.DoubleSide})};
 function meshBox(parent,w,h,d,x,y,z,mat,shadow=true){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;parent.add(m);return m;}
-// Rig de avatar compartido con el editor 3D; separado de la arquitectura y las colisiones.
-const avatarRig=createAvatarRig({profile:loadAvatarProfile(),addSeatLeg});
-const playerAvatar=avatarRig.root;playerAvatar.name='Avatar local · personalizado';world.add(playerAvatar);
-const avatarBody=avatarRig.body;
-const {uniform,limbs}=avatarRig;
+// Avatar de recorrido independiente de los muebles y la arquitectura.
+const playerAvatar=new THREE.Group();playerAvatar.name='Avatar local · Fase 2 R41';world.add(playerAvatar);
+const avatarBody=new THREE.Group();playerAvatar.add(avatarBody);
+const skin=material('#d6a486'),uniform=material('#1760ac'),pants=material('#263b52'),shoe=material('#17212f'),hair=material('#362b28');uniform.userData.senatiSurface=pants.userData.senatiSurface='fabric';
+function avatarBox(parent,w,h,d,x,y,z,mat,shadow=true){const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.16),mat);mesh.position.set(x,y,z);mesh.castShadow=shadow;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+avatarBox(avatarBody,.42,.58,.24,0,1.14,0,uniform);avatarBox(avatarBody,.15,.035,.018,0,1.40,-.123,material('#10417e'));
+const individualHead=avatarBox(avatarBody,.30,.32,.29,0,1.61,0,skin);const eyeInk=material('#273344'),eyeWhite=material('#f5f6f2');for(const side of [-1,1]){avatarBox(avatarBody,.055,.038,.008,side*.067,1.64,-.147,eyeWhite,false);avatarBox(avatarBody,.025,.028,.009,side*.067,1.64,-.153,eyeInk,false);avatarBox(avatarBody,.058,.012,.008,side*.067,1.681,-.145,hair,false);}avatarBox(avatarBody,.061,.012,.008,0,1.553,-.146,material('#81514b'),false);
+avatarBox(avatarBody,.32,.11,.31,0,1.76,0,hair);avatarBox(avatarBody,.302,.045,.305,0,1.71,0,hair);
+avatarBox(avatarBody,.16,.05,.014,-.105,1.32,-.129,material('#eef6ff'),false);
+function limb(x,y,w,h,d,m,isLeg){
+  const pivot=new THREE.Group();pivot.position.set(x,y,0);avatarBody.add(pivot);
+  avatarBox(pivot,w,h,d,0,-h/2,0,m);
+  if(isLeg)avatarBox(pivot,w+.035,.11,d+.10,0,-h-.025,-.04,shoe);
+  else avatarBox(pivot,w*.86,.12,d*.9,0,-h-.055,0,skin);
+  if(isLeg)addSeatLeg(THREE,pivot,avatarBox,w,h,d,m,shoe);
+  return pivot;
+}
+const limbs=[limb(-.29,1.39,.13,.46,.16,uniform,false),limb(.29,1.39,.13,.46,.16,uniform,false),
+  limb(-.115,.87,.18,.71,.19,pants,true),limb(.115,.87,.18,.71,.19,pants,true)];
 playerAvatar.visible=false;gameHUD.applyOutfit();
-if(import.meta.env.VITE_AVATAR_TEST==='1')window.__avatarTest={get profile(){return avatarRig.profile;},get bodyPartCount(){return avatarBody.children.length;}};
-window.addEventListener('pageshow',()=>{avatarRig.applyProfile(loadAvatarProfile());gameHUD.applyOutfit();});
 function renderPlayer(dt,speed){
   const move=started&&walkActive()&&!seatedAt&&!pcOpen?speed:0;
-  const activeGesture=performance.now()<gestureUntil&&move<.15&&!restSeat&&!seatedAt&&grounded()?localGesture:'';
-  if(move>=.15)gestureUntil=0;
-  avatarRig.animate(dt,{speed:move,grounded:grounded(),airborne:!grounded(),jumpVelocity,crouched,seated:!!(restSeat||seatedAt),gesture:activeGesture});
+  visualWalkSpeed=damp(visualWalkSpeed,move,18,dt);if(move===0&&visualWalkSpeed<.015)visualWalkSpeed=0;walkPhase+=dt*visualWalkSpeed*2.5;
+  const swing=grounded()?Math.min(.77,visualWalkSpeed*.11)*Math.sin(walkPhase):.36;
+  const targets=[swing,-swing,-swing,swing];
+  for(let i=0;i<limbs.length;i++)limbs[i].rotation.x=damp(limbs[i].rotation.x,targets[i],14,dt);
+  limbs[0].rotation.z=limbs[1].rotation.z=0;if(performance.now()<gestureUntil&&move<.15&&!restSeat&&!seatedAt&&grounded()){const t=performance.now()/180;if(localGesture==='wave'||localGesture==='raise'){limbs[1].rotation.x=-2.5;limbs[1].rotation.z=localGesture==='wave'?.35+Math.sin(t)*.4:.2;}else if(localGesture==='clap'){limbs[0].rotation.x=limbs[1].rotation.x=-1.1;limbs[0].rotation.z=-.7+Math.sin(t)*.3;limbs[1].rotation.z=.7-Math.sin(t)*.3;}else if(localGesture==='dance'){limbs[0].rotation.x=Math.sin(t);limbs[1].rotation.x=-Math.sin(t);limbs[0].rotation.z=-.5;limbs[1].rotation.z=.5;}}else if(move>=.15)gestureUntil=0;
+  const airborne=!grounded();if(airborne){const falling=jumpVelocity<0;limbs[0].rotation.x=damp(limbs[0].rotation.x,falling?-.22:-.58,12,dt);limbs[1].rotation.x=damp(limbs[1].rotation.x,falling?-.22:-.58,12,dt);limbs[2].rotation.x=damp(limbs[2].rotation.x,falling?.10:.45,12,dt);limbs[3].rotation.x=damp(limbs[3].rotation.x,falling?.10:-.32,12,dt);}
   const head=seatedAt||restSeat?0:(crouched?-.42:0);
   eyeOffset=damp(eyeOffset,head,16,dt);
   playerAvatar.position.set(camera.position.x,restSeat?restSeat.seat.seatTop-.805:camera.position.y-1.68+jumpHeight,camera.position.z);
-  playerAvatar.rotation.y=camera.rotation.y;
-  for(const leg of limbs.slice(2))poseSeatLeg(leg,!!restSeat);
-  if(restSeat){playerAvatar.rotation.y=restSeat.seat.yaw;limbs[0].rotation.x=limbs[1].rotation.x=.28;}
+  const heading=move>.08?Math.atan2(-velocity.x,-velocity.z):camera.rotation.y;playerAvatar.rotation.y=smoothAngle(playerAvatar.rotation.y,heading,16,dt);
+  avatarBody.scale.y=damp(avatarBody.scale.y,crouched?.76:1,14,dt);for(const leg of limbs.slice(2))poseSeatLeg(leg,!!restSeat);if(restSeat){playerAvatar.rotation.y=restSeat.seat.yaw;limbs[0].rotation.x=limbs[1].rotation.x=.28;}
   // Sentarse conserva la cámara original para que la pantalla del PC siga accesible.
-  viewCamera.copy(camera,false);viewCamera.position.y+=seatedAt?0:jumpHeight+eyeOffset;
+  viewCamera.copy(camera,false);landingVisual*=Math.exp(-dt*16);viewCamera.position.y+=seatedAt||restSeat?0:jumpHeight+eyeOffset-(individualPrefs.smooth?landingVisual:0);
   playerAvatar.visible=thirdPerson&&!seatedAt;
   if(thirdPerson&&!seatedAt&&!restSeat){
     const aim=viewCamera.position.clone();aim.y-=.30;
     const back=new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion);
-    const target=aim.clone().addScaledVector(back,orbitDistance);
+    visualOrbitDistance=individualPrefs.smooth?cameraZoom(visualOrbitDistance,orbitDistance,dt,1.6,5.5):orbitDistance;const target=aim.clone().addScaledVector(back,visualOrbitDistance);
     const inside=kind==='piramide'&&building&&insideFootprint(aim.x,aim.z,building.footprint);
     if(inside)target.y=THREE.MathUtils.clamp(target.y,currentFloor*H+.18,(currentFloor+1)*H-.17);
     let safe=aim.clone();const n=Math.max(1,Math.ceil(aim.distanceTo(target)/.08));
     for(let i=1;i<=n;i++){const p=aim.clone().lerp(target,i/n);if(!canMove(p.x,p.z)||p.y<(kind==='piramide'&&currentFloor===0&&!insideFootprint(p.x,p.z,building.footprint)?building.campus.heightAt(p.x,p.z):currentFloor*H)+.15)break;safe.copy(p);}
-    viewCamera.position.copy(safe);
+    viewCamera.position.copy(safe);// Conservar la orientación del ratón incluso cuando la cámara se acerca por una pared.
     playerAvatar.visible=safe.distanceTo(aim)>.55;
   }
   if(thirdPerson&&restSeat){viewCamera.position.copy(restSeat.position);viewCamera.position.y+=.4;viewCamera.lookAt(camera.position);playerAvatar.visible=viewCamera.position.distanceTo(camera.position)>.65;}
-  const badge=$('movement-state');if(badge)badge.textContent=seatedAt||restSeat?'Sentado':!grounded()?'En el aire':crouched?'Agachado':move>.15?(move>6?'Corriendo':'Caminando'):'En reposo';
-}function resetGroup(g){for(const obj of [...g.children])g.remove(obj);furnitureActions=[];stoppedFans.clear();}
+  const badge=$('movement-state');if(badge)badge.textContent=motionLabel({seat:!!(seatedAt||restSeat),air:!grounded(),fall:jumpVelocity<0,landing:landingVisual>.01,crouch:crouched,speed:move,run:keys.has('shift')});
+}
+function resetGroup(g){for(const obj of [...g.children])g.remove(obj);furnitureActions=[];stoppedFans.clear();}
 function station(parent,x,y,z,idx,floor){
   const group=new THREE.Group();group.position.set(x,y,z);group.name=`PC-${String(idx+1).padStart(2,'0')} · Piso ${floor+1}`;parent.add(group);
   meshBox(group,1.65,.09,.72,0,.77,0,M.blue);
@@ -255,14 +254,14 @@ function buildScene(scenario){
   furniture=new THREE.Group();sceneRoot.add(furniture);
   items=[];doorOpen=true;stairRoute=null;seatedAt=null;closePC();
   kind=scenario.kind||'piramide';W=kind==='piramide'?DEFAULT_PYRAMID_WIDTH:20;D=kind==='piramide'?DEFAULT_PYRAMID_DEPTH:12;H=kind==='piramide'?DEFAULT_LEVEL_HEIGHT:3.35;
-  totalFloors=kind==='piramide'?PYRAMID_DEFAULT_FLOORS:1;
+  totalFloors=kind==='piramide'?6:1;
   const app=scenario.appearance||{};
   if(scenario.data){
     const data=scenario.data;
     W=Number(data.width_m)||W;D=Number(data.depth_m)||D;H=Number(data.height_m)||H;
     items=data.objects||[];
     kind=app.buildingPlan==='senati-pyramid'?'piramide':'aula';
-    totalFloors=kind==='piramide'?clampPyramidFloorCount(app.floorCount):1;
+    totalFloors=kind==='piramide'?Math.min(6,Math.max(1,Number(app.floorCount)||6)):1;
   }
   if(kind==='piramide'){
     items=items.filter(object=>!isDefaultEntrancePerson(object,D)&&!isOldFrontExitSign(object,D));
@@ -274,7 +273,7 @@ function buildScene(scenario){
   $('scene-title').textContent=scenario.name;
   $('status').textContent=kind==='piramide'?'Pirámide V10 proporcionada: salones y pasadizos proporcionados. E cerca del ascensor cambia de piso.':'Escenario preparado · Pulsa Empezar recorrido.';
 }
-async function loadScene(value){
+async function loadScene(value){r44Guide.clear();
   loading.begin('Cargando escenario',2,'Consultando escenario');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const selected=sceneEntries.find(s=>s.id===value)||sceneEntries[0];
   if(selected.id.startsWith('db:')){
@@ -342,7 +341,7 @@ function standFromPC(){
 }
 function openPC(){
   if(!seatedAt){$('status').textContent='Primero siéntate en un escritorio.';return;}
-  pcOpen=true;
+  pcOpen=true;playCampusSound('pc');
   $('pc-number').textContent=`PC-${String(seatedAt.id).padStart(2,'0')} · PISO ${seatedAt.floor+1}`;
   $('pc-panel').hidden=false;
   if(walk.isLocked)walk.unlock();
@@ -361,20 +360,23 @@ function takeElevator(lift){
  interactPanel.open('Ascensor · piso '+(currentFloor+1),'Selecciona el piso de destino.',floorChoices(totalFloors,currentFloor),next=>{
   const arrival=building.elevatorsByFloor(next).find(el=>el.id===lift.id)||building.elevatorsByFloor(next)[0];if(!arrival)return;
   setFloor(next);camera.position.set(arrival.x,next*H+1.68,arrival.accessZ);resetMotion();stairRoute=null;
-  $('status').textContent='Ascensor · llegada al piso '+(next+1);
+  playCampusSound('arrival');$('status').textContent='Ascensor · llegada al piso '+(next+1);
  });return true;
 }
 function standRest(){if(!restSeat)return;walkTransition.begin(viewCamera);interactionSound('stand');camera.position.copy(restSeat.position);camera.quaternion.copy(restSeat.rotation);restSeat=null;resetMotion();$('status').textContent='Te levantaste de la banca.';}
+import {installFootballInput} from './football-r22.js';
+installFootballInput(()=>building?.campus?.root.userData.football,()=>started&&walkActive()&&!interactPanel.active&&!pcOpen,renderer.domElement);
 function interaction(){
  if(interactPanel.active||!grounded()||stairRoute)return;
  if(pcOpen){closePC();return;}if(restSeat){standRest();return;}if(seatedAt){standFromPC();return;}
  const a=nearbyAction();
  if(!a){if(nearDoor())toggleDoor();else $('status').textContent='Acércate a una puerta, ascensor, PC, banca o señal.';return;}
+ if(a.football){const f=building.campus.root.userData.football;if(f?.inside({x:camera.position.x,z:camera.position.z,floor:currentFloor}))interactPanel.open('Fútbol · partido local','Tres minutos contra NPC. Elige equipo.',[{key:'1',label:'Equipo azul',value:0},{key:'2',label:'Equipo blanco',value:1}],team=>f.start(team,credits=>{const s=interactPanel.session;if(!s.completed.has('football-r22')){s.completed.add('football-r22');s.credits=Math.min(999,s.credits+credits);interactPanel.save();}}));return;}
  if(a.kind==='lift'){interactionSound('lift');takeElevator(a.lift);return;}
- if(a.kind==='door'){const d=a.door;if(!doorCanToggle(d,camera.position.x,camera.position.z)){$('status').textContent='Aléjate un poco de la puerta para cerrarla.';return;}building.setClassroomDoorOpen(d.floor,d.id,!d.open);interactionSound('tap');$('status').textContent=d.open?'Puerta abierta.':'Puerta cerrada.';return;}
+ if(a.kind==='door'){const d=a.door;if(!doorCanToggle(d,camera.position.x,camera.position.z)){interactionSound('error');$('status').textContent='Aléjate un poco de la puerta para cerrarla.';return;}building.setClassroomDoorOpen(d.floor,d.id,!d.open);playCampusSound('door',{source:{x:d.x??camera.position.x,z:d.z??camera.position.z,y:camera.position.y-1.68,floor:currentFloor}});$('status').textContent=d.open?'Puerta abierta.':'Puerta cerrada.';return;}
  if(a.kind==='pc'){sitAtPC();return;}
  if(a.kind==='bench'||a.kind==='chair'){walkTransition.begin(viewCamera);interactionSound('sit');restSeat={position:camera.position.clone(),rotation:camera.quaternion.clone(),seat:a};resetMotion();camera.position.set(a.x,a.seatTop+.83,a.z);camera.rotation.set(0,a.yaw,0,'YXZ');$('status').textContent='Descansando en el asiento · E para levantarte.';return;}
- if(a.kind==='fan'){interactionSound('tap');if(stoppedFans.has(a.object))stoppedFans.delete(a.object);else stoppedFans.add(a.object);$('status').textContent=stoppedFans.has(a.object)?'Ventilador apagado.':'Ventilador encendido.';return;}
+ if(a.kind==='fan'){playCampusSound('fan',{source:a});if(stoppedFans.has(a.object))stoppedFans.delete(a.object);else stoppedFans.add(a.object);$('status').textContent=stoppedFans.has(a.object)?'Ventilador apagado.':'Ventilador encendido.';return;}
  if(!interactPanel.campus(a)){interactionSound('tap');interactPanel.open(a.title,a.body);}
 }
 
@@ -462,10 +464,10 @@ function toggleDoor(){$('status').textContent='La puerta principal se mantiene a
 const clock=new THREE.Clock();
 let currentAction='';
 function tick(){
-  const dt=Math.min(clock.getDelta(),.045),gamepadState=gamepad.update(dt,{enabled:started&&walkActive()&&!pcOpen&&!interactPanel.active&&!isTyping({target:document.activeElement})});let moved=0;
-  if(started&&walkActive()&&!pcOpen&&!interactPanel.active){
-    const speed=seatedAt||restSeat?0:Math.min(6,Number($('speed').value))*(crouched?.45:(keys.has('shift')||gamepadState?.buttons.run)?1.55:1)*speedBoost(interactPanel.session);
-    const target=gamepadMovementVector(keys,camera.rotation.y,speed,gamepadState?{x:gamepadState.moveX,y:gamepadState.moveY}:null);
+  const dt=Math.min(clock.getDelta(),.045);let moved=0;const blocked=individualInputBlocked();walk.enabled=!(pcOpen||interactPanel.active||textFocus(document.activeElement)||document.hidden);individualPad.update(dt,individualPrefs.pad&&!blocked);if(blocked){keys.clear();velocity.set(0,0,0);mobile.clear();}
+  if(started&&walkActive()&&!blocked){
+    const speed=seatedAt||restSeat?0:Math.min(6,Number($('speed').value))*(crouched?.45:keys.has('shift')?1.55:1)*speedBoost(interactPanel.session);
+    const target=movementVector(keys,camera.rotation.y,speed);
     velocity.x=damp(velocity.x,target.x,target.x===0?30:18,dt);
     velocity.z=damp(velocity.z,target.z,target.z===0?30:18,dt);
     if(Math.abs(velocity.x)<.015)velocity.x=0;if(Math.abs(velocity.z)<.015)velocity.z=0;
@@ -484,11 +486,17 @@ function tick(){
     if(doorText!==currentAction){currentAction=doorText;$('walk-tooltip').textContent=doorText;$('walk-tooltip').classList.toggle('visible',!!doorText);}
     $('floor-indicator').textContent=`Piso ${currentFloor+1} / ${totalFloors}`;
   }
-  if(!grounded()){const j=advanceJump(jumpHeight,jumpVelocity,dt,jumpLimit());jumpHeight=j.height;jumpVelocity=j.velocity;}
+  if(!grounded()){const j=advanceJump(jumpHeight,jumpVelocity,dt,jumpLimit());jumpHeight=j.height;jumpVelocity=j.velocity;if(j.landed)landingVisual=.065;}
   for(const a of furnitureActions){if(a.kind==='fan'&&!stoppedFans.has(a.object)&&a.object.userData.fanRotor)a.object.userData.fanRotor.rotation.y+=dt*1.15;}
+  building?.campus?.root.userData.tickCafeR16?.(performance.now(),{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,floor:currentFloor});
+  {const mixer=campusSound(),x=camera.position.x,z=camera.position.z,active=started&&(walkActive()||pcOpen),inside=kind!=='piramide'||currentFloor>0||!!building&&insideFootprint(x,z,building.footprint),c=kind==='piramide'&&building?.campus?.root.getObjectByName('Cafetería y caseta técnica'),cafeDistance=c&&currentFloor===0?Math.hypot(x-c.position.x,z-c.position.z):Infinity,cafe=cafeDistance<5.2;
+   let fan=null,best=9;for(const a of furnitureActions)if(a.kind==='fan'&&a.floor===currentFloor&&!stoppedFans.has(a.object)){const d=Math.hypot(x-a.x,z-a.z);if(d<best){best=d;fan={x:a.x,y:camera.position.y,z:a.z,floor:currentFloor,active:true};}}
+   mixer.environment(dt,{active,x,y:camera.position.y-1.68,z,yaw:camera.rotation.y,floor:currentFloor,inside,cafe,cafeDistance,rain:interactPanel.session.climate==='rain',fan});
+   mixer.actor('local',dt,{active:active&&!document.hidden,speed:moved,run:keys.has('shift')&&!crouched,air:!grounded(),seated:!!(restSeat||seatedAt),typing:pcOpen,gesture:!blocked&&performance.now()<gestureUntil&&moved<.15?localGesture:'',surface:surfaceFor({inside,cafe}),position:{x,z,floor:currentFloor}});}
+
   renderPlayer(dt,moved);
-  if(started&&walkActive()&&!pcOpen&&!interactPanel.active){const a=restSeat?.seat||(seatedAt?{x:seatedAt.x,y:seatedAt.y,z:seatedAt.z,title:'Levantarse',kind:'pc'}:nearbyAction()),doorBlocked=a?.kind==='door'&&!doorCanToggle(a.door,camera.position.x,camera.position.z);prompt.show(a,viewCamera,renderer.domElement,{seated:!!(restSeat||seatedAt),available:!doorBlocked,reason:doorBlocked?'Aléjate para cerrar la puerta':'',...(seatedAt?{key:'F / E',objectName:'Computadora',action:'Usar PC / levantarse'}:a?.kind==='pc'?{action:'Sentarse en la PC',objectName:a.title.replace(/^Sentarte en /,'')}: {})});}else prompt.hide();
-  mobile.show(started&&touchActive&&!pcOpen&&!interactPanel.active);gameHUD.update(started&&walkActive(),currentFloor,{hidden:pcOpen||interactPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});
+  if(started&&walkActive()&&!pcOpen&&!interactPanel.active&&!hudCursor){const a=restSeat?.seat||(seatedAt?{x:seatedAt.x,y:seatedAt.y,z:seatedAt.z,title:'Levantarse',kind:'pc'}:nearbyAction()),doorBlocked=a?.kind==='door'&&!doorCanToggle(a.door,camera.position.x,camera.position.z);prompt.show(a,viewCamera,renderer.domElement,{seated:!!(restSeat||seatedAt),available:!doorBlocked,reason:doorBlocked?'Aléjate para cerrar la puerta':'',...(seatedAt?{key:'F / E',objectName:'Computadora',action:'Usar PC / levantarse'}:a?.kind==='pc'?{action:'Sentarse en la PC',objectName:a.title.replace(/^Sentarte en /,'')}: {})});}else prompt.hide();
+  r44Guide.tick(kind==='piramide'?building:null,started&&walkActive(),currentFloor,performance.now());mobile.show(started&&touchActive&&!individualInputBlocked());gameHUD.update(started&&walkActive(),currentFloor,{hidden:pcOpen||interactPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});
   walkVisual=renderEnhanced(renderer,world,walkTransition.sample(viewCamera,dt));if(individualPhoto){individualPhoto=false;try{gameHUD.addPhoto(renderer.domElement.toDataURL('image/png'));$('status').textContent='Foto guardada · abre Foto > Galería';}catch{$('status').textContent='No se pudo capturar la imagen';}}
   frameSamples++;
   const now=performance.now();
@@ -500,13 +508,20 @@ function tick(){
     frameSamples=0;lastFpsSample=now;
   }
 }
-walk.addEventListener('lock',()=>{started=true;applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},interactPanel.session.climate);document.body.classList.add('walk-active');$('crosshair').classList.toggle('visible',!thirdPerson);$('status').textContent='WASD: caminar · Shift: correr · Espacio: saltar · C/Ctrl: agacharse · V: cámara · E/F: interactuar · H: teléfono';});
-walk.addEventListener('unlock',()=>{prompt.hide();interactPanel.close();document.body.classList.remove('walk-active');$('crosshair').classList.remove('visible');$('walk-tooltip').classList.remove('visible');keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=0;currentAction='';});
-const mobile=mountMobileControls({canvas:renderer.domElement,keys,onLook:(dx,dy)=>{camera.rotation.order='YXZ';camera.rotation.y-=dx*.004;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-dy*.004,-1.45,1.45);},onZoom:direction=>{if(!thirdPerson)toggleCamera();orbitDistance=THREE.MathUtils.clamp(orbitDistance+direction*.45,1.6,5.5);}});
-function stopTouch(){touchActive=false;mobile.show(false);resetMotion();document.body.classList.remove('walk-active');}
+walk.addEventListener('lock',()=>{hudCursor=false;started=true;applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},interactPanel.session.climate);document.body.classList.add('walk-active');$('crosshair').classList.toggle('visible',!thirdPerson);$('status').textContent='WASD: caminar · Shift: correr · Espacio: saltar · C/Ctrl: agacharse · V: cámara · E/F: interactuar · H: teléfono';});
+walk.addEventListener('unlock',()=>{if(hudCursor){keys.clear();velocity.set(0,0,0);prompt.hide();$('crosshair').classList.remove('visible');$('status').textContent='Cursor libre · F3 o clic en el escenario para volver';return;}prompt.hide();interactPanel.close();document.body.classList.remove('walk-active');$('crosshair').classList.remove('visible');$('walk-tooltip').classList.remove('visible');keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=0;currentAction='';});
+const individualPrefsKey='senati-camera-r42:individual',individualPrefs=readCameraPrefs(localStorage,individualPrefsKey);
+const cameraSettings=document.createElement('div');cameraSettings.innerHTML='<label><input type="checkbox" id="walkSmoothR42" checked> Zoom y aterrizaje suaves</label><label><input type="checkbox" id="walkPadR42"> Mando estándar (opcional)</label><small>LB correr · A saltar · B agacharse · X usar · Y cámara · Start teléfono</small>';document.querySelector('.walk-sidebar .settings').append(cameraSettings);
+$('walkSmoothR42').checked=individualPrefs.smooth;$('walkPadR42').checked=individualPrefs.pad;
+for(const id of ['walkSmoothR42','walkPadR42'])$(id).addEventListener('change',()=>{individualPrefs.smooth=$('walkSmoothR42').checked;individualPrefs.pad=$('walkPadR42').checked;saveCameraPrefs(localStorage,individualPrefsKey,individualPrefs);});
+function individualInputBlocked(){return inputBlocked({active:started&&walkActive(),menu:pcOpen||interactPanel.active||hudCursor,typing:textFocus(document.activeElement),hidden:document.hidden});}
+function walkLook(dx,dy){if(individualInputBlocked())return;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004*walk.pointerSpeed;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-dy*.004*walk.pointerSpeed,-1.45,1.45);}
+const individualPad=createGamepadInput({keys,look:walkLook,action:dispatchGameAction});
+const mobile=mountMobileControls({canvas:renderer.domElement,keys,canInput:()=>!individualInputBlocked(),canLook:()=>!individualInputBlocked(),onLook:walkLook,onZoom:direction=>{if(!thirdPerson)toggleCamera();orbitDistance=THREE.MathUtils.clamp(orbitDistance+direction*.45,1.6,5.5);}});
+function stopTouch(){campusSound().stopScene();r44Guide.clear();hudCursor=false;touchActive=false;mobile.show(false);resetMotion();document.body.classList.remove('walk-active');}
 $('start-walk').addEventListener('click',()=>{if(!isTouchDevice())return walk.lock();touchActive=true;started=true;document.body.classList.add('walk-active');$('crosshair').classList.toggle('visible',!thirdPerson);$('status').textContent='Joystick · arrastra el escenario para mirar · botones de acción';applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},interactPanel.session.climate);});
 $('camera-mode')?.addEventListener('click',toggleCamera);
-renderer.domElement.addEventListener('wheel',e=>{if(thirdPerson&&walkActive()){e.preventDefault();orbitDistance=THREE.MathUtils.clamp(orbitDistance+e.deltaY*.003,1.6,5.5);}},{passive:false});
+renderer.domElement.addEventListener('wheel',e=>{if(thirdPerson&&walkActive()&&!individualInputBlocked()){e.preventDefault();orbitDistance=THREE.MathUtils.clamp(orbitDistance+e.deltaY*.003,1.6,5.5);}},{passive:false});
 $('reset-walk').addEventListener('click',()=>{setFloor(0);resetCamera();});
 $('door-button').addEventListener('click',interaction);
 $('sit-button').addEventListener('click',()=>seatedAt?standFromPC():sitAtPC());
@@ -518,11 +533,14 @@ $('floor-select').addEventListener('change',e=>{stopTouch();if(walk.isLocked)wal
 $('speed').addEventListener('input',e=>$('speed-value').textContent=e.target.value);
 $('sensitivity').addEventListener('input',e=>{walk.pointerSpeed=Number(e.target.value);$('sensitivity-value').textContent=e.target.value;});
 $('fov').addEventListener('input',e=>{camera.fov=Number(e.target.value);camera.updateProjectionMatrix();$('fov-value').textContent=e.target.value;});
+renderer.domElement.addEventListener('click',()=>{if(hudCursor&&!interactPanel.active&&!pcOpen)walk.lock();});
 window.addEventListener('keydown',async e=>{
+  if(e.key==='F3'&&!e.repeat&&!isTyping(e)&&started&&!touchActive&&!pcOpen&&!interactPanel.active){if(walk.isLocked){hudCursor=true;walk.unlock();}else if(hudCursor)walk.lock();else return;e.preventDefault();keys.clear();velocity.set(0,0,0);return;}
+  if(hudCursor&&e.key==='Escape'&&!interactPanel.active){stopTouch();return;}
   if(interactPanel.handle(e))return;
   if(started&&!pcOpen&&gameHUD.handle(e))return;
   const k=gameKey(e);
-  if(walkActive()&&!isTyping(e)&&!pcOpen){
+  if(walkActive()&&!isTyping(e)&&!individualInputBlocked()){
     if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','tab','e','f',' ','v','c','control'].includes(k))e.preventDefault();
     if(!e.repeat){if(k===' '){if(restSeat){standRest();return;}if(seatedAt){standFromPC();return;}tryJump();}if(k==='v')toggleCamera();if(k==='c'||k==='control')toggleCrouch();}
     if(k==='e'&&!e.repeat)interaction();
@@ -538,9 +556,9 @@ window.addEventListener('keydown',async e=>{
     if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)&&!e.repeat)keys.add(e);
   }
 });
-window.addEventListener('keyup',e=>keys.delete(e));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){gamepad.reset();keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=0;}});
-window.addEventListener('blur',()=>{gamepad.reset();keys.clear();velocity.set(0,0,0);});
+window.addEventListener('keyup',e=>keys.delete(e));document.addEventListener('focusin',e=>{if(textFocus(e.target)){keys.clear();velocity.set(0,0,0);mobile.clear();individualPad.clear();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=0;}});
+window.addEventListener('blur',()=>{keys.clear();velocity.set(0,0,0);});
 function fit(){const w=host.clientWidth,h=host.clientHeight;if(w<2||h<2)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(fit).observe(host);window.addEventListener('resize',fit);
-initList().finally(()=>{fit();renderer.setAnimationLoop(tick);if(import.meta.env.VITE_SEAT_TEST==='1')window.__seatTest={hallView(end='column'){const a=building.ground.atrium;const x=end==='column'?a.x1-1.6:a.x0+1.6;camera.position.set(x,1.68,0);camera.rotation.set(0,0,0,'YXZ');camera.lookAt(end==='column'?a.x0:a.x1,8.7,0);resetMotion();return building.interior.getObjectByName('Hall central SENATI · primer piso según fotos').userData.visualRevision;},get seats(){return campusActions.filter(a=>a.seatTop!==undefined).map(a=>({id:a.id,x:a.x,y:a.y,z:a.z,yaw:a.yaw}));},approach(id){const a=campusActions.find(s=>s.id===id);if(!a)throw Error('Asiento no encontrado');camera.position.set(a.x-Math.sin(a.yaw)*1.05,a.y+1.68,a.z-Math.cos(a.yaw)*1.05);camera.rotation.set(0,a.yaw+Math.PI,0,'YXZ');resetMotion();return camera.position.toArray();},get seated(){return restSeat?.seat.id??null;},get position(){return camera.position.toArray();},get target(){return nearbyAction()?.id??null;},get locked(){return walk.isLocked;}};});
+initList().finally(()=>{fit();renderer.setAnimationLoop(tick);if(import.meta.env.VITE_SEAT_TEST==='1')window.__seatTest={hallView(end='column'){const a=building.ground.atrium;const x=end==='column'?a.x1-1.6:a.x0+1.6;camera.position.set(x,1.68,0);camera.rotation.set(0,0,0,'YXZ');camera.lookAt(end==='column'?a.x0:a.x1,8.7,0);resetMotion();return building.interior.getObjectByName('Hall central SENATI · primer piso según fotos').userData.visualRevision;},get seats(){return campusActions.filter(a=>a.seatTop!==undefined).map(a=>({id:a.id,x:a.x,y:a.y,z:a.z,yaw:a.yaw}));},approach(id){const a=campusActions.find(s=>s.id===id);if(!a)throw Error('Asiento no encontrado');camera.position.set(a.x-Math.sin(a.yaw)*1.05,a.y+1.68,a.z-Math.cos(a.yaw)*1.05);camera.rotation.set(0,a.yaw+Math.PI,0,'YXZ');resetMotion();return camera.position.toArray();},get seated(){return restSeat?.seat.id??null;},get position(){return camera.position.toArray();},get target(){return nearbyAction()?.id??null;},get locked(){return walk.isLocked;},get rotation(){return [camera.rotation.x,camera.rotation.y,camera.rotation.z];},get cameraMode(){return thirdPerson?'third':'first';},get inputBlocked(){return individualInputBlocked();},get revision(){return MOVEMENT_REVISION;},get hudCursor(){return hudCursor;}};});

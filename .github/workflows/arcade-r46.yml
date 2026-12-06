@@ -1,0 +1,62 @@
+name: Fase 8 R46 - experiencias y salas
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/src/arcade*.js'
+      - 'fachada-1/arcade*.php'
+      - 'fachada-1/arcade.html'
+      - 'fachada-1/scripts/verificar-arcade-r46*'
+      - '.github/workflows/arcade-r46.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  red:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: php -l arcade-room.php && php scripts/verificar-arcade-r46.php
+      - run: node scripts/verificar-arcade-r46-red.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcade-r46-red
+          path: fachada-1/r46-resultados-red.json
+          if-no-files-found: ignore
+  webgl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - run: npm ci --no-audit --no-fund && npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install chromium
+      - run: node scripts/verificar-arcade-r46-webgl.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcade-r46-webgl
+          path: |
+            fachada-1/r46-*.png
+            fachada-1/r46-resultados-webgl.json
+          if-no-files-found: ignore

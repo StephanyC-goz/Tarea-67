@@ -1,0 +1,55 @@
+name: Fase 7 R45 - sesiones PHP MySQL reales
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/multiplayer-valery.php'
+      - 'fachada-1/config/world-social-r45.php'
+      - 'fachada-1/scripts/verificar-multiplayer-r45.mjs'
+      - 'fachada-1/src/network-social-r45.js'
+      - '.github/workflows/multiplayer-r45.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sessions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: senati_ci_only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      SENATI_DB_HOST: 127.0.0.1
+      SENATI_DB_USER: root
+      SENATI_DB_PASS: senati_ci_only
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: php -l multiplayer-valery.php && php -l config/world-social-r45.php
+      - run: node scripts/verificar-red-r45.mjs
+      - run: node scripts/verificar-multiplayer-r45.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados-multiplayer-r45
+          path: fachada-1/r45-multiplayer-results.json
+          if-no-files-found: ignore

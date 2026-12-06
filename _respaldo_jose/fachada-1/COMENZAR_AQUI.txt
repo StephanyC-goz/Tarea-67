@@ -1,8 +1,0 @@
-SENATI WORLD · R5
-
-Consulta README.md para instalación, actualización, controles y pruebas.
-Si ya tienes el proyecto clonado en Laragon:
-  cd C:\laragon\www\SENATI-Prueba
-  git pull --ff-only origin prueba
-Inicia Apache y MySQL; abre http://localhost/SENATI-Prueba/fachada-1/
-Los recursos vienen compilados. No borres ni reimportes la base de datos existente.

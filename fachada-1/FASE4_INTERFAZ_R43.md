@@ -1,0 +1,8 @@
+# Fase 4 R43 — HUD de juego
+Base: 4956b7f7a3869c5e4cb62eea8e05091b58e01dd8. Cambios sobre interfaz compartida, hoja CSS del recorrido y adaptadores de ambos modos. La capa nueva usa datos de perfil/progreso existentes y acciones reales; no cambia arquitectura, física, inventario, economía, avatar ni protocolo LAN.
+- Menú, configuración, ayuda y chat (sólo multi) arriba a la izquierda; perfil, XP, saldo y avisos arriba a la derecha; minimapa de paredes/acciones/compañeros, objetivos reales y lista resumida de participantes; barra inferior de carnet, mochila, tablet, foto, gestos, tienda y colección equipada.
+- Un solo minimapa visible. Se conservan identificadores del HUD anterior para no romper controladores. El acceso directo al campo deportivo y salida se conserva en pausa.
+- Perfil/estadísticas, configuración de controles enlazada a inputs existentes, audio y gráficos. El modo individual no simula chat ni jugadores. El mapa indica -Z como orientación del modelo, no norte geográfico; no calcula rutas.
+- F3 libera/recupera cursor sin salir del recorrido individual; cuando está libre se bloquea desplazamiento. Multijugador bloquea entradas mientras el panel social está abierto, Q/Escape cierran. Menús reutilizan bloqueo R42. Se conservan F2, H, 1–6, T, B, N, Q y controles físicos.
+- Diseño adaptable, botones con estados de foco/activación/desactivación, progreso real, estado de conexión y notificaciones. No se añaden esperas artificiales.
+- Prueba unitaria de progreso y objetivos, ampliación de prueba WebGL existente con F3, botones y controles. Captura real sólo si workflow finaliza; pruebas de sala con MySQL, dispositivos táctiles y revisión visual final pendientes.

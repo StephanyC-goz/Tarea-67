@@ -18,3 +18,5 @@ const model=buildPiramideSENATI(new THREE.Group(),{width:56,depth:38,levelHeight
 
 import {addSeatLeg,poseSeatLeg} from '../src/interaction-core.js';
 const leg=new THREE.Group(),mat=new THREE.MeshStandardMaterial(),original=new THREE.Mesh(new THREE.BoxGeometry(.1,.5,.1),mat);leg.add(original);addSeatLeg(THREE,leg,(p,w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;},.18,.71,.19,mat,mat);poseSeatLeg(leg,true);assert(!original.visible&&leg.userData.seatLeg.seat.visible);assert.equal(leg.rotation.x,Math.PI/2);poseSeatLeg(leg,false);assert(original.visible&&!leg.userData.seatLeg.seat.visible);
+
+import {findGuideAnchor} from '../src/campus-experiences-r44.js';const standR44=findGuideAnchor(model);assert(standR44,'El asistente R44 requiere el exhibidor real del atrio original');const standBounds=new THREE.Box3().setFromObject(standR44);assert(standBounds.min.x<standBounds.max.x&&standBounds.max.y>1.69);console.log('R44: anclaje del asistente verificado en el modelo arquitectónico real.');

@@ -79,7 +79,7 @@ $assetVersion = $frontendReady ? (string) max((int) filemtime($builtJs), (int) f
         <div class="sidebar-heading"><span class="eyebrow">PLANTILLAS</span><h2>Escenarios listos para usar</h2><p>Selecciona la Pirámide SENATI, un aula o un edificio genérico. Personaliza cada modelo en 3D.</p></div>
         <button class="scenario-card selected" id="pyramid-template" type="button">
           <span class="scenario-card-art pyramid-thumb"><img src="./referencias/senati_frontal.jpg" alt="Fotografía frontal de SENATI" loading="lazy"></span>
-          <span class="scenario-card-copy"><b>Pirámide · Dirección Nacional</b><small>8 pisos · aulas · 2 escaleras · 2 ascensores didácticos</small><em>Crear maqueta 3D</em></span>
+          <span class="scenario-card-copy"><b>Pirámide · Dirección Nacional</b><small>6 pisos · aulas · 2 escaleras · ascensor didáctico</small><em>Crear maqueta 3D</em></span>
         </button>
         <button class="scenario-card" id="classroom-template">
           <span class="scenario-card-art"><span class="scenario-room-art"></span></span>

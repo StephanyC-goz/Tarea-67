@@ -1,0 +1,83 @@
+name: Fase 9 R47 - economía y tienda
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/config/economy*'
+      - 'fachada-1/economia-r47.php'
+      - 'fachada-1/src/world-shop.js'
+      - 'fachada-1/src/account-economy-r47.js'
+      - 'fachada-1/src/shop-preview-r47.js'
+      - 'fachada-1/scripts/verificar-economia-r47*'
+      - '.github/workflows/economia-r47.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mysql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: senati_ci_only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      AULA_DB_HOST: 127.0.0.1
+      AULA_DB_USER: root
+      AULA_DB_PASS: senati_ci_only
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: mysql -h 127.0.0.1 -uroot -p"$AULA_DB_PASS" < database/usuarios.sql
+      - run: php -l economia-r47.php && php -l config/economy-r47.php && php scripts/seed-economia-r47.php
+      - run: node scripts/verificar-economia-r47-http.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados-economia-r47
+          path: fachada-1/r47-resultados-economia.json
+          if-no-files-found: ignore
+  webgl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund && npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install chromium
+      - run: node scripts/verificar-economia-r47-webgl.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-tienda-r47
+          path: |
+            fachada-1/r47-*.png
+            fachada-1/r47-resultados-webgl.json
+          if-no-files-found: ignore

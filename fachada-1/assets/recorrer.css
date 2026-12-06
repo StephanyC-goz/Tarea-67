@@ -36,3 +36,10 @@
 @media(max-width:760px){.walk-active .viewer-top{left:6px;top:68px;max-width:44vw}.walk-active:has(.sw-map:not([hidden])) .viewer-top{visibility:hidden}.walk-active .viewer-bottom{bottom:100px;left:6px;max-width:42vw}.walk-active .viewer-top>*{font-size:10px;padding:4px 6px}}
 
 @media(pointer:coarse){.walk-active .viewer-top{top:116px}.walk-active .viewer-bottom{bottom:125px}}
+
+/* R43 · la interfaz compartida muestra ubicación, FPS y estado; no duplicar etiquetas sobre la cámara. */
+.walk-active:has(.senati-game-ui[data-release="R43"]) .viewer-top,.walk-active:has(.senati-game-ui[data-release="R43"]) .viewer-bottom{visibility:hidden}
+.walk-active:has(.senati-game-ui[data-release="R43"]) .walk-tooltip{visibility:hidden}
+.walk-active .pc-panel{z-index:99998}
+.walk-active:has(.senati-game-ui[data-release="R43"]) .crosshair{z-index:15}
+@media(pointer:coarse){.sw-touch .sw-touch-actions{bottom:78px}.sw-touch .sw-touch-pad{bottom:78px}}

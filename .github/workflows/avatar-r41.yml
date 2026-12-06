@@ -1,0 +1,34 @@
+name: Fase 2 R41 - avatar WebGL
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/src/avatar-visual-r41.js'
+      - 'fachada-1/scripts/verificar-avatar-webgl-r41.mjs'
+      - '.github/workflows/avatar-r41.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  avatar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/verificar-avatar-r41.mjs && npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install chromium
+      - run: node scripts/verificar-avatar-webgl-r41.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avatar-r41-capturas
+          path: fachada-1/webgl-avatar-r41-*.png
+          if-no-files-found: ignore
