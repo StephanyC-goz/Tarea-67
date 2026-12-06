@@ -110,7 +110,7 @@ export function createAvatarRig({ profile = DEFAULT_AVATAR_PROFILE, addSeatLeg =
         hairGroup.add(tail);
       }
     } else {
-      box(hairGroup, .28, .065, .075, 0, .085, -.125, hair);
+      box(hairGroup, .28, .035, .075, 0, .145, -.13, hair);
     }
   }
 

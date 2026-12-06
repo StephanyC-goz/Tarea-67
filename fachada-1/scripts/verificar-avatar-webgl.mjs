@@ -15,6 +15,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:8767/avatar-editor.html?test=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.__avatarEditorReady && window.__avatarEditorTest?.renderCalls > 0 && window.__avatarEditorTest.cameraSide < 0, {}, { timeout: 60000 });
+  await page.screenshot({ path: 'webgl-avatar-short.png', timeout: 60000 });
   await page.selectOption('#avatar-model', 'female');
   await page.selectOption('#avatar-hair-style', 'ponytail');
   await page.selectOption('#avatar-expression', 'wink');

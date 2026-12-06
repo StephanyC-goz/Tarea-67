@@ -14,7 +14,7 @@
 
 ## Acceso
 
-En recorrido individual o en el recorrido del editor: abrir el HUD, entrar en Personalización y seleccionar Editor 3D de avatar. Guardar los cambios y volver al juego.
+En recorrido individual o en el recorrido del editor: abrir el HUD con K, entrar en Personalización y pulsar A para abrir el Editor 3D de avatar. Guardar los cambios y volver al juego.
 
 ## Integridad y compatibilidad
 
