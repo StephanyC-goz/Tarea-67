@@ -44,7 +44,7 @@ let dragging = false, lastX = 0, lastY = 0;
 
 function cameraUpdate() {
   const horizontal = Math.cos(pitch) * distance;
-  camera.position.set(target.x + Math.sin(yaw) * horizontal, target.y + Math.sin(pitch) * distance, target.z + Math.cos(yaw) * horizontal);
+  camera.position.set(target.x + Math.sin(yaw) * horizontal, target.y + Math.sin(pitch) * distance, target.z - Math.cos(yaw) * horizontal);
   camera.lookAt(target);
 }
 function resize() {
@@ -133,6 +133,6 @@ renderer.setAnimationLoop(() => {
 });
 window.__avatarEditorReady = true;
 if (new URLSearchParams(location.search).has('test')) {
-  Object.defineProperty(window, '__avatarEditorTest', { get: () => ({ renderCalls: renderer.info.render.calls, profile: rig.profile }) });
+  Object.defineProperty(window, '__avatarEditorTest', { get: () => ({ renderCalls: renderer.info.render.calls, profile: rig.profile, cameraSide: camera.position.z }) });
 }
 window.addEventListener('pagehide', () => { renderer.setAnimationLoop(null); renderer.dispose(); });
