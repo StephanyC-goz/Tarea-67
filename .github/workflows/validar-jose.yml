@@ -72,6 +72,12 @@ jobs:
       - name: Instalar Chromium y dependencias
         run: npx playwright install --with-deps chromium
 
+      - name: Compilar integración de avatar para navegador
+        run: VITE_AVATAR_TEST=1 npm run build
+
+      - name: Probar editor 3D y avatar individual
+        run: node scripts/verificar-avatar-webgl.mjs
+
       - name: Probar renderizado WebGL y perfiles gráficos
         run: node scripts/verificar-webgl.mjs
 

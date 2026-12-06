@@ -2,6 +2,8 @@ import {speedBoost} from './campus-education.js';
 import {attachShopWear} from './world-shop.js';
 import {submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
+import { createAvatarRig } from './avatar-core.js';
+import { loadAvatarProfile } from './avatar-profile.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
 import {advanceJump,damp,gameKey,movementKeys,movementVector,sweepAxes,stairBase,isTyping} from './movement-core.js';
@@ -57,29 +59,17 @@ const walkSmooth=new THREE.Vector2();
 let walkDoorOpen=true,walkStairRoute=null;
 walkControls.pointerSpeed=.85;
 let walkMode = false;
-let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorTransition=createViewTransition();const editorPrompt=createProximityPrompt();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);},'editor');const editorGameHUD=createGameHUD(editorPanel,{mode:'Editor · recorrido',onWear:equipped=>attachShopWear(THREE,walkBody,equipped,{shirtMaterial:walkUniform}),onExit:()=>walkControls.unlock(),onLogout:()=>{walkControls.unlock();submitExistingLogout();},getActions:()=>editorActions,onCamera:()=>{editorTransition.begin(walkViewCamera);walkThird=!walkThird;walkRefreshHUD();},onOutfit:value=>walkUniform.color.set(value==='original'?'#1760ac':THEMES[value])});
+let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorTransition=createViewTransition();const editorPrompt=createProximityPrompt();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);},'editor');const editorGameHUD=createGameHUD(editorPanel,{mode:'Editor · recorrido',onWear:equipped=>attachShopWear(THREE,walkBody,equipped,{shirtMaterial:walkUniform}),onExit:()=>walkControls.unlock(),onLogout:()=>{walkControls.unlock();submitExistingLogout();},getActions:()=>editorActions,onCamera:()=>{editorTransition.begin(walkViewCamera);walkThird=!walkThird;walkRefreshHUD();},onOutfit:value=>walkUniform.color.set(value==='original'?walkRig.profile.shirtColor:THEMES[value])});
 // El modo de construcción conserva su cámara y sus coordenadas originales.
 const walkViewCamera=new THREE.PerspectiveCamera(70,1,.08,500);
-let walkThird=false,walkCrouch=false,walkJump=0,walkVy=0,walkEye=0,walkPhase=0,walkDistance=3.2;
-const walkAvatar=new THREE.Group();walkAvatar.name='Avatar temporal del recorrido';scene.add(walkAvatar);walkAvatar.visible=false;
-const walkBody=new THREE.Group();walkAvatar.add(walkBody);
-const walkMat=color=>new THREE.MeshStandardMaterial({color,roughness:.78});
-const walkSkin=walkMat('#d6a486'),walkUniform=walkMat('#1760ac'),walkPants=walkMat('#263b52'),walkShoe=walkMat('#17212f');walkUniform.userData.senatiSurface=walkPants.userData.senatiSurface='fabric';
-function avatarBox(parent,w,h,d,x,y,z,mat){
-  const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.16),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
-}
-avatarBox(walkBody,.42,.58,.24,0,1.14,0,walkUniform);
-avatarBox(walkBody,.30,.32,.29,0,1.61,0,walkSkin);
-avatarBox(walkBody,.32,.11,.31,0,1.76,0,walkMat('#362b28'));
-avatarBox(walkBody,.16,.05,.014,-.105,1.32,-.129,walkMat('#eef6ff'));
-function walkLimb(x,y,w,h,d,m,leg){
-  const p=new THREE.Group();p.position.set(x,y,0);walkBody.add(p);avatarBox(p,w,h,d,0,-h/2,0,m);
-  if(leg)avatarBox(p,w+.035,.11,d+.10,0,-h-.025,-.04,walkShoe);
-  else avatarBox(p,w*.86,.12,d*.9,0,-h-.055,0,walkSkin);if(leg)addSeatLeg(THREE,p,avatarBox,w,h,d,m,walkShoe);return p;
-}
-const walkLimbs=[walkLimb(-.29,1.39,.13,.46,.16,walkUniform,false),walkLimb(.29,1.39,.13,.46,.16,walkUniform,false),
-  walkLimb(-.115,.87,.18,.71,.19,walkPants,true),walkLimb(.115,.87,.18,.71,.19,walkPants,true)];
+let walkThird=false,walkCrouch=false,walkJump=0,walkVy=0,walkEye=0,walkDistance=3.2;
+const walkRig=createAvatarRig({profile:loadAvatarProfile(),addSeatLeg});
+const walkAvatar=walkRig.root;walkAvatar.name='Avatar temporal del recorrido';scene.add(walkAvatar);walkAvatar.visible=false;
+const walkBody=walkRig.body;
+const {uniform:walkUniform,pants:walkPants,shoe:walkShoe,limbs:walkLimbs}=walkRig;
 const walkGrounded=()=>walkJump===0&&walkVy===0;
+if(import.meta.env.VITE_AVATAR_TEST==='1')window.__avatarEditorWalkTest={get profile(){return walkRig.profile;}};
+window.addEventListener('pageshow',()=>{walkRig.applyProfile(loadAvatarProfile());editorGameHUD.applyOutfit();});
 function walkResetPhysics(){
   walkJump=walkVy=walkEye=0;walkCrouch=false;walkAvatar.visible=false;walkBody.scale.y=1;
   walkLimbs.forEach(p=>{p.rotation.x=0;poseSeatLeg(p,false);});
@@ -108,10 +98,9 @@ function walkCameraPointClear(from,p,base){
 function walkRender(dt,speed){
   if(!walkGrounded()){const j=advanceJump(walkJump,walkVy,dt,walkJumpLimit());walkJump=j.height;walkVy=j.velocity;}
   walkEye=damp(walkEye,walkCrouch?-.42:0,16,dt);
-  walkPhase+=dt*speed*2.5;
-  const swing=walkGrounded()?Math.min(.77,speed*.11)*Math.sin(walkPhase):.36;
-  [swing,-swing,-swing,swing].forEach((a,i)=>walkLimbs[i].rotation.x=damp(walkLimbs[i].rotation.x,a,14,dt));
-  walkBody.scale.y=damp(walkBody.scale.y,walkCrouch?.76:1,14,dt);for(const leg of walkLimbs.slice(2))poseSeatLeg(leg,!!editorRest);if(editorRest)walkLimbs[0].rotation.x=walkLimbs[1].rotation.x=.28;
+  walkRig.animate(dt,{speed,grounded:walkGrounded(),airborne:!walkGrounded(),jumpVelocity:walkVy,crouched:walkCrouch,seated:!!editorRest});
+  for(const leg of walkLimbs.slice(2))poseSeatLeg(leg,!!editorRest);
+  if(editorRest)walkLimbs[0].rotation.x=walkLimbs[1].rotation.x=.28;
   const base=editorRest?editorRest.seat.seatTop-.805:camera.position.y-1.65;
   walkAvatar.position.set(camera.position.x,base+walkJump,camera.position.z);
   walkAvatar.rotation.y=editorRest?editorRest.seat.yaw:camera.rotation.y;
@@ -122,14 +111,13 @@ function walkRender(dt,speed){
     const target=aim.clone().addScaledVector(new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion),walkDistance);
     const safe=aim.clone(),steps=Math.max(1,Math.ceil(aim.distanceTo(target)/.08));
     for(let i=1;i<=steps;i++){const p=aim.clone().lerp(target,i/steps);if(!walkCameraPointClear(safe,p,base))break;safe.copy(p);}
-    walkViewCamera.position.copy(safe); // Mantener el mismo rumbo de cámara y movimiento.
+    walkViewCamera.position.copy(safe);
     walkAvatar.visible=safe.distanceTo(aim)>.55;
   }
   if(walkThird&&editorRest){walkViewCamera.position.copy(editorRest.position);walkViewCamera.position.y+=.4;walkViewCamera.lookAt(camera.position);walkAvatar.visible=walkViewCamera.position.distanceTo(camera.position)>.65;}
   const status=$('walk-motion-state');
   if(status){const label=editorRest?'Sentado':!walkGrounded()?'En el aire':walkCrouch?'Agachado':speed>.15?(walkKeys.sprint?'Corriendo':'Caminando'):'En reposo';if(status.textContent!==label)status.textContent=label;}
-}
-controls.enableDamping = true;
+}controls.enableDamping = true;
 controls.dampingFactor = .07;
 controls.maxPolarAngle = Math.PI * .49;
 controls.minDistance = 4;

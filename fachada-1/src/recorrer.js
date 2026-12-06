@@ -4,10 +4,11 @@ import {createWorldLoading,submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {advanceJump,sweepAxes,damp,gameKey,movementKeys,movementVector,stairBase,isTyping} from './movement-core.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { createSceneModel } from './scene-models.js';
+import { createAvatarRig } from './avatar-core.js';
+import { loadAvatarProfile } from './avatar-profile.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
 import {mountMobileControls,isTouchDevice} from './mobile-controls.js';
 import {mountGraphicsQuality,renderEnhanced,applyVisualClimate,enableWorldWeather} from './calidad-grafica.js';
@@ -43,7 +44,7 @@ let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
-let individualPhoto=false,localGesture='',gestureUntil=0;let walkVisual={fps:0};let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',onWear:equipped=>attachShopWear(THREE,avatarBody,equipped,{shirtMaterial:uniform}),onExit:()=>{if(walk.isLocked)walk.unlock();stopTouch();gameHUD.hide();},onLogout:()=>{if(walk.isLocked)walk.unlock();stopTouch();submitExistingLogout();},onCapture:()=>{individualPhoto=true;},onShopGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+6000;},onGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Levántate o termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+3500;},onRespawn:()=>{if(seatedAt||restSeat||pcOpen||stairRoute){$('status').textContent='Levántate y finaliza la actividad antes de reaparecer.';return;}setFloor(0);resetCamera();},getTelemetry:()=>walkVisual,getName:()=>document.querySelector('.welcome')?.textContent?.replace(/^Hola,\s*/,'').replace(/\s*·\s*(Administrador|Alumno|Visitante)\s*$/,'').trim()||'Estudiante SENATI',getLocation:()=>kind==='piramide'&&building&&!insideFootprint(camera.position.x,camera.position.z,building.footprint)?'Exterior SENATI':kind==='piramide'?'Pirámide SENATI':'Aula de cómputo',getMap:n=>building&&kind==='piramide'?{area:n===0?building.campus.bounds:building.footprint,footprint:building.footprint,walls:building.floorWallBoxes?.[n]||[]}:null,getNotice:()=>$('status').textContent,graphicsOptions:()=>Array.from(graphicsQuality.select.options,o=>({value:o.value,label:o.textContent,active:o.value===graphicsQuality.value,apply:()=>graphicsQuality.apply(o.value)})),onClimate:value=>applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},value),getActions:()=>campusActions,onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value])});
+let individualPhoto=false,localGesture='',gestureUntil=0;let walkVisual={fps:0};let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',onWear:equipped=>attachShopWear(THREE,avatarBody,equipped,{shirtMaterial:uniform}),onExit:()=>{if(walk.isLocked)walk.unlock();stopTouch();gameHUD.hide();},onLogout:()=>{if(walk.isLocked)walk.unlock();stopTouch();submitExistingLogout();},onCapture:()=>{individualPhoto=true;},onShopGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+6000;},onGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Levántate o termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+3500;},onRespawn:()=>{if(seatedAt||restSeat||pcOpen||stairRoute){$('status').textContent='Levántate y finaliza la actividad antes de reaparecer.';return;}setFloor(0);resetCamera();},getTelemetry:()=>walkVisual,getName:()=>document.querySelector('.welcome')?.textContent?.replace(/^Hola,\s*/,'').replace(/\s*·\s*(Administrador|Alumno|Visitante)\s*$/,'').trim()||'Estudiante SENATI',getLocation:()=>kind==='piramide'&&building&&!insideFootprint(camera.position.x,camera.position.z,building.footprint)?'Exterior SENATI':kind==='piramide'?'Pirámide SENATI':'Aula de cómputo',getMap:n=>building&&kind==='piramide'?{area:n===0?building.campus.bounds:building.footprint,footprint:building.footprint,walls:building.floorWallBoxes?.[n]||[]}:null,getNotice:()=>$('status').textContent,graphicsOptions:()=>Array.from(graphicsQuality.select.options,o=>({value:o.value,label:o.textContent,active:o.value===graphicsQuality.value,apply:()=>graphicsQuality.apply(o.value)})),onClimate:value=>applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},value),getActions:()=>campusActions,onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?avatarRig.profile.shirtColor:THEMES[value])});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
@@ -60,39 +61,25 @@ let sceneEntries=[{id:'piramide',name:'Pirámide SENATI · 6 pisos'},{id:'aula',
 const material=(color,roughness=.76,metalness=.0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const M={floor:material(0xdccfba),wall:material(0xe3e9ef),blue:material(0x1554a1,.55),blueEdge:material(0x10386d),metal:material(0x687b90,.48,.4),black:material(0x1e2b37),screen:new THREE.MeshStandardMaterial({color:0x114a66,emissive:0x0a526f,emissiveIntensity:.55,roughness:.30}),keys:material(0xd1dbe4),glass:new THREE.MeshPhysicalMaterial({color:0x8dc8e5,transparent:true,opacity:.38,depthWrite:false,roughness:.2,side:THREE.DoubleSide})};
 function meshBox(parent,w,h,d,x,y,z,mat,shadow=true){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;parent.add(m);return m;}
-// Avatar de recorrido independiente de los muebles y la arquitectura.
-const playerAvatar=new THREE.Group();playerAvatar.name='Avatar local · Fase 1';world.add(playerAvatar);
-const avatarBody=new THREE.Group();playerAvatar.add(avatarBody);
-const skin=material('#d6a486'),uniform=material('#1760ac'),pants=material('#263b52'),shoe=material('#17212f'),hair=material('#362b28');uniform.userData.senatiSurface=pants.userData.senatiSurface='fabric';
-function avatarBox(parent,w,h,d,x,y,z,mat,shadow=true){const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.16),mat);mesh.position.set(x,y,z);mesh.castShadow=shadow;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
-avatarBox(avatarBody,.42,.58,.24,0,1.14,0,uniform);
-avatarBox(avatarBody,.30,.32,.29,0,1.61,0,skin);
-avatarBox(avatarBody,.32,.11,.31,0,1.76,0,hair);
-avatarBox(avatarBody,.16,.05,.014,-.105,1.32,-.129,material('#eef6ff'),false);
-function limb(x,y,w,h,d,m,isLeg){
-  const pivot=new THREE.Group();pivot.position.set(x,y,0);avatarBody.add(pivot);
-  avatarBox(pivot,w,h,d,0,-h/2,0,m);
-  if(isLeg)avatarBox(pivot,w+.035,.11,d+.10,0,-h-.025,-.04,shoe);
-  else avatarBox(pivot,w*.86,.12,d*.9,0,-h-.055,0,skin);
-  if(isLeg)addSeatLeg(THREE,pivot,avatarBox,w,h,d,m,shoe);
-  return pivot;
-}
-const limbs=[limb(-.29,1.39,.13,.46,.16,uniform,false),limb(.29,1.39,.13,.46,.16,uniform,false),
-  limb(-.115,.87,.18,.71,.19,pants,true),limb(.115,.87,.18,.71,.19,pants,true)];
+// Rig de avatar compartido con el editor 3D; separado de la arquitectura y las colisiones.
+const avatarRig=createAvatarRig({profile:loadAvatarProfile(),addSeatLeg});
+const playerAvatar=avatarRig.root;playerAvatar.name='Avatar local · personalizado';world.add(playerAvatar);
+const avatarBody=avatarRig.body;
+const {uniform,limbs}=avatarRig;
 playerAvatar.visible=false;gameHUD.applyOutfit();
+if(import.meta.env.VITE_AVATAR_TEST==='1')window.__avatarTest={get profile(){return avatarRig.profile;},get bodyPartCount(){return avatarBody.children.length;}};
+window.addEventListener('pageshow',()=>{avatarRig.applyProfile(loadAvatarProfile());gameHUD.applyOutfit();});
 function renderPlayer(dt,speed){
   const move=started&&walkActive()&&!seatedAt&&!pcOpen?speed:0;
-  walkPhase+=dt*move*2.5;
-  const swing=grounded()?Math.min(.77,move*.11)*Math.sin(walkPhase):.36;
-  const targets=[swing,-swing,-swing,swing];
-  for(let i=0;i<limbs.length;i++)limbs[i].rotation.x=damp(limbs[i].rotation.x,targets[i],14,dt);
-  limbs[0].rotation.z=limbs[1].rotation.z=0;if(performance.now()<gestureUntil&&move<.15&&!restSeat&&!seatedAt&&grounded()){const t=performance.now()/180;if(localGesture==='wave'||localGesture==='raise'){limbs[1].rotation.x=-2.5;limbs[1].rotation.z=localGesture==='wave'?.35+Math.sin(t)*.4:.2;}else if(localGesture==='clap'){limbs[0].rotation.x=limbs[1].rotation.x=-1.1;limbs[0].rotation.z=-.7+Math.sin(t)*.3;limbs[1].rotation.z=.7-Math.sin(t)*.3;}else if(localGesture==='dance'){limbs[0].rotation.x=Math.sin(t);limbs[1].rotation.x=-Math.sin(t);limbs[0].rotation.z=-.5;limbs[1].rotation.z=.5;}}else if(move>=.15)gestureUntil=0;
-  const airborne=!grounded();if(airborne){const falling=jumpVelocity<0;limbs[0].rotation.x=damp(limbs[0].rotation.x,falling?-.22:-.58,12,dt);limbs[1].rotation.x=damp(limbs[1].rotation.x,falling?-.22:-.58,12,dt);limbs[2].rotation.x=damp(limbs[2].rotation.x,falling?.10:.45,12,dt);limbs[3].rotation.x=damp(limbs[3].rotation.x,falling?.10:-.32,12,dt);}
+  const activeGesture=performance.now()<gestureUntil&&move<.15&&!restSeat&&!seatedAt&&grounded()?localGesture:'';
+  if(move>=.15)gestureUntil=0;
+  avatarRig.animate(dt,{speed:move,grounded:grounded(),airborne:!grounded(),jumpVelocity,crouched,seated:!!(restSeat||seatedAt),gesture:activeGesture});
   const head=seatedAt||restSeat?0:(crouched?-.42:0);
   eyeOffset=damp(eyeOffset,head,16,dt);
   playerAvatar.position.set(camera.position.x,restSeat?restSeat.seat.seatTop-.805:camera.position.y-1.68+jumpHeight,camera.position.z);
   playerAvatar.rotation.y=camera.rotation.y;
-  avatarBody.scale.y=damp(avatarBody.scale.y,crouched?.76:1,14,dt);for(const leg of limbs.slice(2))poseSeatLeg(leg,!!restSeat);if(restSeat){playerAvatar.rotation.y=restSeat.seat.yaw;limbs[0].rotation.x=limbs[1].rotation.x=.28;}
+  for(const leg of limbs.slice(2))poseSeatLeg(leg,!!restSeat);
+  if(restSeat){playerAvatar.rotation.y=restSeat.seat.yaw;limbs[0].rotation.x=limbs[1].rotation.x=.28;}
   // Sentarse conserva la cámara original para que la pantalla del PC siga accesible.
   viewCamera.copy(camera,false);viewCamera.position.y+=seatedAt?0:jumpHeight+eyeOffset;
   playerAvatar.visible=thirdPerson&&!seatedAt;
@@ -104,13 +91,12 @@ function renderPlayer(dt,speed){
     if(inside)target.y=THREE.MathUtils.clamp(target.y,currentFloor*H+.18,(currentFloor+1)*H-.17);
     let safe=aim.clone();const n=Math.max(1,Math.ceil(aim.distanceTo(target)/.08));
     for(let i=1;i<=n;i++){const p=aim.clone().lerp(target,i/n);if(!canMove(p.x,p.z)||p.y<(kind==='piramide'&&currentFloor===0&&!insideFootprint(p.x,p.z,building.footprint)?building.campus.heightAt(p.x,p.z):currentFloor*H)+.15)break;safe.copy(p);}
-    viewCamera.position.copy(safe);// Conservar la orientación del ratón incluso cuando la cámara se acerca por una pared.
+    viewCamera.position.copy(safe);
     playerAvatar.visible=safe.distanceTo(aim)>.55;
   }
   if(thirdPerson&&restSeat){viewCamera.position.copy(restSeat.position);viewCamera.position.y+=.4;viewCamera.lookAt(camera.position);playerAvatar.visible=viewCamera.position.distanceTo(camera.position)>.65;}
   const badge=$('movement-state');if(badge)badge.textContent=seatedAt||restSeat?'Sentado':!grounded()?'En el aire':crouched?'Agachado':move>.15?(keys.has('shift')?'Corriendo':'Caminando'):'En reposo';
-}
-function resetGroup(g){for(const obj of [...g.children])g.remove(obj);furnitureActions=[];stoppedFans.clear();}
+}function resetGroup(g){for(const obj of [...g.children])g.remove(obj);furnitureActions=[];stoppedFans.clear();}
 function station(parent,x,y,z,idx,floor){
   const group=new THREE.Group();group.position.set(x,y,z);group.name=`PC-${String(idx+1).padStart(2,'0')} · Piso ${floor+1}`;parent.add(group);
   meshBox(group,1.65,.09,.72,0,.77,0,M.blue);
