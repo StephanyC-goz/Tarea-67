@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {pushSnapshot,samplePeer,liftPosition,liftDoorOpen} from '../src/valery-sync.js';
+import {pushSnapshot,samplePeer,liftPosition,liftDoorOpen,peerVisibleOnFloor} from '../src/valery-sync.js';
 import {stairBase} from '../src/movement-core.js';
 import fs from 'node:fs';
 const p=(seen,x,yaw=0)=>({seen,x,y:0,z:0,yaw});const list=[];
@@ -8,6 +8,11 @@ const sample=samplePeer(list,p(11,4),10.86);assert(Math.abs(sample.x-2)<1e-6);as
 pushSnapshot(list,p(12,20),12);assert.equal(list.length,1);
 const b={elevatorsByFloor:f=>[{id:'ascensor-A',x:2,z:3,xMin:1,xMax:3,zTop:2,zBottom:4}]},t={id:'ascensor-A',from:0,to:5,depart:10,arrive:20};
 assert.equal(liftPosition(b,3.8,t,5).y,0);assert.equal(liftPosition(b,3.8,t,15).y,9.5);assert.equal(liftPosition(b,3.8,t,21).y,19);assert.equal(liftDoorOpen(t,9),1);assert.equal(liftDoorOpen(t,15),0);assert.equal(liftDoorOpen(t,20),1);assert.equal(liftPosition(b,3.8,{...t,id:'none'},15),null);
+assert.equal(peerVisibleOnFloor({floor:2,y:7.6},2,7.6,3.8),true,'Debe mostrar compañeros de la misma planta.');
+assert.equal(peerVisibleOnFloor({floor:2,y:9.2},2,7.6,3.8),true,'Debe tolerar diferencias moderadas durante una escalera.');
+assert.equal(peerVisibleOnFloor({floor:3,y:11.4},2,7.6,3.8),false,'No debe mostrar nombres de otra planta.');
+assert.equal(peerVisibleOnFloor({floor:2,y:10.1},2,7.6,3.8),false,'No debe mostrar etiquetas muy alejadas verticalmente.');
+assert.equal(peerVisibleOnFloor({floor:'x',y:7.6},2,7.6,3.8),false,'Debe rechazar datos de planta inválidos.');
 const groundStair={zTop:-4},upperStair={zTop:-3};
 assert.equal(stairBase(upperStair,[groundStair],6,2,8),6,'Debe permitir subir del piso 7 al 8.');
 assert.equal(stairBase(upperStair,[groundStair],7,-4.1,8),6,'Debe permitir bajar del piso 8 al 7.');

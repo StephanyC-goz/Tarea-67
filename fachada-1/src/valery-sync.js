@@ -17,3 +17,13 @@ export function liftPosition(building,H,t,now){
  return {x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,y:(t.from+(t.to-t.from)*u)*H,w:Math.max(.5,Math.min(2.1,a.xMax-a.xMin-.10,b.xMax-b.xMin-.10)),d:Math.max(.5,Math.min(2.1,a.zBottom-a.zTop-.10,b.zBottom-b.zTop-.10))};
 }
 export function liftDoorOpen(t,now){return now<t.depart?Math.max(0,Math.min(1,t.depart-now)):Math.max(0,Math.min(1,(now-t.arrive+.7)/.7));}
+
+// Evita mostrar nombres flotantes a través de losas o entre plantas.
+// La tolerancia permite que dos jugadores se vean mientras recorren la misma escalera.
+export function peerVisibleOnFloor(peer,floor,floorY,levelHeight=3.8){
+ const peerFloor=Number(peer?.floor),activeFloor=Number(floor);
+ const peerY=Number(peer?.y),baseY=Number(floorY),height=Number(levelHeight);
+ if(![peerFloor,activeFloor,peerY,baseY,height].every(Number.isFinite))return false;
+ if(!Number.isInteger(peerFloor)||!Number.isInteger(activeFloor)||height<=0)return false;
+ return peerFloor===activeFloor&&Math.abs(peerY-baseY)<=Math.max(1.45,height*.55);
+}

@@ -404,7 +404,7 @@ body:has(.senati-proximity-prompt:not([hidden])) #gameHint{visibility:hidden}
 <script type="module">
 import * as T from './public/assets/multiplayer-three.js?v=world-r7';
 import {mountMobileControls,isTouchDevice} from './src/mobile-controls.js';
-import {pushSnapshot,samplePeer,liftPosition as valeryLiftPosition,liftDoorOpen} from './src/valery-sync.js';
+import {pushSnapshot,samplePeer,liftPosition as valeryLiftPosition,liftDoorOpen,peerVisibleOnFloor} from './src/valery-sync.js';
 import {advanceJump,sweepAxes,gameKey,movementKeys,movementVector,stairBase,isTyping} from './src/movement-core.js';
 import {createGamepadController,gamepadMovementVector} from './src/gamepad-controls.js';
 import {speedBoost} from './src/campus-education.js';
@@ -1220,7 +1220,7 @@ function updatePeers(dt){const savedRoot=avatarRoot,savedParts=parts,savedState=
   const norm=v=>{let d=Math.hypot(...v)||1;return v.map(x=>x/d)},dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const c=[camera.position.x,camera.position.y,camera.position.z],f=norm(camera.target.map((v,i)=>v-c[i])),right=norm(cross(f,[0,1,0])),up=cross(right,f),fov=1/Math.tan(camera.fov*Math.PI/360),w=$('right').clientWidth,h=$('right').clientHeight;
   const own=$('ownReaction'),od=[px-c[0],avatarRoot.position.y+2.99*avatarRoot.scale.y-c[1],pz-c[2]],oz=dot(od,f),ox=dot(od,right)*fov/camera.aspect/oz,oy=dot(od,up)*fov/oz;own.hidden=firstPerson||performance.now()>=reactionUntil||oz<.3||Math.abs(ox)>1||Math.abs(oy)>1;own.textContent=reaction;own.style.left=((1+ox)*w/2)+'px';own.style.top=((1-oy)*h/2)+'px';
-  for(const r of remote.values()){const g=r.group,d=[g.position.x-c[0],g.position.y+2.99*g.scale.y-c[1],g.position.z-c[2]],z=dot(d,f),x=dot(d,right)*fov/camera.aspect/z,y=dot(d,up)*fov/z;r.tag.hidden=Math.abs(r.data.y-groundY-jumpY)>3||z<.3||Math.abs(x)>1||Math.abs(y)>1;r.tag.style.left=((1+x)*w/2)+'px';r.tag.style.top=((1-y)*h/2)+'px';}
+  for(const r of remote.values()){const g=r.group,d=[g.position.x-c[0],g.position.y+2.99*g.scale.y-c[1],g.position.z-c[2]],z=dot(d,f),x=dot(d,right)*fov/camera.aspect/z,y=dot(d,up)*fov/z;r.tag.hidden=!peerVisibleOnFloor(r.data,currentFloor,groundY,H)||z<.3||Math.abs(x)>1||Math.abs(y)>1;r.tag.style.left=((1+x)*w/2)+'px';r.tag.style.top=((1-y)*h/2)+'px';}
 }
 
 
