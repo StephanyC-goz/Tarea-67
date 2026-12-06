@@ -65,6 +65,12 @@ Las copias de respaldo de fuentes originales se encuentran en `../_respaldo_jose
 
 La línea base y las limitaciones verificadas están documentadas en [FASE_00_AUDITORIA.md](FASE_00_AUDITORIA.md). Los siete archivos arquitectónicos protegidos se comparan byte por byte con `../_respaldo_jose/fachada-1/src/` mediante `scripts/verificar-integridad-arquitectura.mjs`, incluido al inicio de `npm run check`. Si esta prueba falla, no se debe publicar la fase hasta revisar la diferencia.
 
+## Editor 3D de avatar
+
+En el recorrido individual o en el recorrido del editor, abre el HUD con K, entra en Personalización y pulsa A para abrir el editor 3D. Guarda la apariencia y vuelve al juego. El perfil local se conserva en el navegador; el perfil multijugador mantiene su almacenamiento independiente.
+
+Consulta [FASE_02_AVATARES.md](FASE_02_AVATARES.md) para el alcance, las limitaciones y las pruebas de esta fase.
+
 ## Evolución
 
 Consulta [EVOLUCION_R11.md](EVOLUCION_R11.md) y los documentos de fases para el alcance de las funciones existentes.
