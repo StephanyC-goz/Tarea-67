@@ -4,6 +4,7 @@ on:
     branches: [jose]
     paths:
       - 'fachada-1/src/arcade*.js'
+      - 'fachada-1/config/arcade-r46-rules.php'
       - 'fachada-1/arcade*.php'
       - 'fachada-1/arcade.html'
       - 'fachada-1/scripts/verificar-arcade-r46*'
