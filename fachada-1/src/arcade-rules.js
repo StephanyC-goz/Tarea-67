@@ -1,4 +1,5 @@
 export const MODES=Object.freeze({obby:'Sky Obby',sim:'Crystal Lab',social:'Neon City',race:'Velocity Circuit',tech:'Tech Quest'});
+export function canMoveInCompetitiveObby(competitive,online,hasRoom){return !competitive||(online&&hasRoom);}
 export const RACE_POINTS=Object.freeze([[0,-20],[20,-20],[20,20],[-20,20],[-20,-20],[0,-20]]);
 export const OBBY_POINTS=Object.freeze(Array.from({length:9},(_,i)=>({x:i*6,z:i%3===2?2:0,y:2+(i%4)*.55,w:3.9,d:4.1})));
 export function advanceGate(index,x,z,points=RACE_POINTS,radius=4){if(index<0||index>=points.length)return index;const p=points[index];return Math.hypot(x-p[0],z-p[1])<=radius?index+1:index;}
