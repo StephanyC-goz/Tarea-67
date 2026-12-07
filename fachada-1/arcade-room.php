@@ -14,13 +14,12 @@ $difficulty=in_array($p['difficulty']??'',['easy','normal','hard'],true)?$p['dif
 $now=microtime(true);$file=sys_get_temp_dir().DIRECTORY_SEPARATOR.'senati-arcade-'.hash('sha256',__DIR__.'|r46|'.$mode.'|'.($mode==='obby'?$difficulty:'all')).'.json';
 $fp=fopen($file,'c+');if(!$fp||!flock($fp,LOCK_EX))reply(['ok'=>false,'error'=>'Sala no disponible'],503);
 $state=json_decode(stream_get_contents($fp)?:'',true);if(!is_array($state))$state=[];
-$players=$state['players']??[];$messages=$state['messages']??[];$results=$state['results']??[];$start=(float)($state['start']??0);$round=(int)($state['round']??0);
-foreach($players as $id=>$v)if($now-($v['seen']??0)>12)unset($players[$id]);
+$players=$state['players']??[];$messages=$state['messages']??[];$results=$state['results']??[];$start=(float)($state['start']??0);$round=(int)($state['round']??0);$terminalAt=(float)($state['terminalAt']??$start);
+foreach($results as $result)$terminalAt=max($terminalAt,(float)($result['at']??0));
+foreach($players as $id=>$v){$terminalAt=max($terminalAt,(float)($v['terminalAt']??0));if($now-($v['seen']??0)>12)unset($players[$id]);}
 $messages=array_values(array_filter($messages,fn($m)=>$now-$m['at']<120));
 $results=array_values(array_filter($results,fn($m)=>$now-$m['at']<1800));
-$terminalAt=$start;foreach($players as $v)$terminalAt=max($terminalAt,(float)($v['terminalAt']??0));
-$hasRacer=(bool)array_filter($players,fn($v)=>!empty($v['eligible'])&&$v['finish']===null&&empty($v['invalid']));
-if($mode==='race'&&($start===0||($now>$start+150&&$now>$terminalAt+20)||(!$players&&$now>$start+5)||($players&&!$hasRacer&&$now>$terminalAt+20))){$start=$now+15;$round++;$results=[];foreach($players as &$v){$v['gate']=0;$v['finish']=null;$v['eligible']=true;$v['invalid']=null;$v['receipt']=null;$v['terminalAt']=null;$v['joined']=$now;$v['roundPending']=true;}unset($v);}
+if($mode==='race'&&r46ShouldResetRaceRound($players,$results,$now,$start,$terminalAt)){$start=$now+15;$round++;$results=[];$terminalAt=0;foreach($players as &$v){$v['gate']=0;$v['finish']=null;$v['eligible']=true;$v['invalid']=null;$v['receipt']=null;$v['terminalAt']=null;$v['joined']=$now;$v['roundPending']=true;}unset($v);}
 $id=hash('sha256',$token);$old=$players[$id]??null;
 if(($p['leave']??false)===true){unset($players[$id]);}else{
 if(!$old&&count($players)>=24){flock($fp,LOCK_UN);fclose($fp);reply(['ok'=>false,'error'=>'Sala llena (24 jugadores)'],409);}
@@ -43,7 +42,8 @@ $msg=$p['message']??null;if(is_array($msg)&&is_string($msg['text']??null)&&is_st
 $players[$id]=$v;
 }
 usort($results,fn($a,$b)=>$a['time']<=>$b['time']);$results=array_slice($results,0,30);$messages=array_slice($messages,-50);
-$data=['players'=>$players,'messages'=>$messages,'results'=>$results,'start'=>$start,'round'=>$round];
+foreach($players as $v)$terminalAt=max($terminalAt,(float)($v['terminalAt']??0));
+$data=['players'=>$players,'messages'=>$messages,'results'=>$results,'start'=>$start,'round'=>$round,'terminalAt'=>$terminalAt];
 rewind($fp);ftruncate($fp,0);fwrite($fp,json_encode($data,JSON_INVALID_UTF8_SUBSTITUTE));fflush($fp);flock($fp,LOCK_UN);fclose($fp);
 $public=[];foreach($players as $key=>$v){$public[]=['id'=>$key,'name'=>$v['name'],'x'=>$v['x'],'y'=>$v['y'],'z'=>$v['z'],'yaw'=>$v['yaw'],'car'=>$v['car'],'gate'=>$v['gate'],'finish'=>$v['finish'],'invalid'=>$v['invalid']??null,'receipt'=>$key===$id?($v['receipt']??null):null];}
 reply(['ok'=>true,'self'=>$id,'now'=>$now,'start'=>$start,'round'=>$round,'players'=>$public,'messages'=>$messages,'results'=>array_map(function($v){unset($v['receipt']);return $v;},$results),'eligible'=>$players[$id]['eligible']??false,'ack'=>$players[$id]['nonce']??'']);
