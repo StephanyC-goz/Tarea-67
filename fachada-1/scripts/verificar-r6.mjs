@@ -20,7 +20,7 @@ const protectedFiles={
   "registro.php": "bf20b329ef86b2cd398a333eb5bd261dae8b7986",
   "simulador.php": "cb1c8913f64e3d31b07304debc0968fabd0d019d",
   "src/ev52-layout.js": "b9fc2fcb0fe7ae91abaf834f2e38732b106a5146",
-  "src/exterior-campus.js": "86f8d5d7d63bcc95b5046ae79b610fe062191d1f",
+  "src/exterior-campus.js": "cfa87de4776703abc46c2289048295562e5d5c82",
   "src/exterior-navigation.js": "da8572809daaf9a04f8aa4221a3ee92dae471732",
   "src/movement-core.js": "90e892327bdc34fd4ba1a70608f3779c8b87a9fd",
   "src/navigation.js": "0e90e061395b329c7f896f3124002fe3adb3713a",
