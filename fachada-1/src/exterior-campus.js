@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import {buildRearAtrio} from './senati-atrio.js';
 import {buildSportsSector} from './sector-deportivo-r22.js';
+import {buildCafeRearAnnex} from './anexo-cafeteria.js';
 
 export const EXTERIOR_INVENTORY = [
   ['1–2', '00:00–00:32', 'Calle, cruce peatonal, muro azul, escalinata amarilla, pasamanos y rampas'],
@@ -106,8 +107,15 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       tx.repeat.set(w/tileWidth,d/tileDepth);
       surfaceMaterials.set(key,new THREE.MeshStandardMaterial({map:tx,roughness:.97}));
     }
-    // Separación subcentimétrica para evitar parpadeo en cruces de pavimentos.
-    const o=box(root,w,.12,d,x,y-.06+(surfaces.length+1)*.00015,z,surfaceMaterials.get(key));o.name=name;
+    // Superficies sin desplazamiento físico acumulativo. Las capas coplanares se
+    // resuelven con polygonOffset por malla, sin escalones invisibles ni z-fighting.
+    const layer=surfaces.length;
+    const floorMaterial=surfaceMaterials.get(key).clone();
+    floorMaterial.polygonOffset=true;
+    floorMaterial.polygonOffsetFactor=-1;
+    floorMaterial.polygonOffsetUnits=-2-layer;
+    const o=box(root,w,.12,d,x,y-.06,z,floorMaterial);o.name=name;
+    o.userData.surfaceLayer=layer;
     if(y>-1.1){
       // Relleno macizo hasta el terreno: sin huecos por debajo de las plataformas.
       const top=y-.10,skirt=box(root,w-.02,top+1.31,d-.02,x,(top-1.31)/2,z,M.concrete);skirt.name='Relleno · '+name;
@@ -225,7 +233,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#5d6563';ctx.fillRect(0,0,256,256);
     for(let i=-2;i<18;i++)for(let j=-2;j<18;j++){const mod=((i-j)%4+4)%4;if(mod!==0&&mod!==3)continue;const tone=129+((i*17+j*31+1000)%22);ctx.fillStyle='rgb('+tone+','+(tone+3)+','+(tone+1)+')';ctx.fillRect(i*16+1,j*16+1,(mod===0?32:16)-2,(mod===0?16:32)-2);}
     const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(X(b-a)/1.7,Z(sideCfg.walkWidth)/1.7);tex.rotation=Math.PI/4;
-    const paved=surface('Vereda adoquinada de la pista', (a+b)/2,sideCfg.walkZ,b-a,sideCfg.walkWidth,y,'brick');paved.material=new THREE.MeshStandardMaterial({map:tex,roughness:.96});paved.material.userData.senatiSurface='concrete';
+    const paved=surface('Vereda adoquinada de la pista', (a+b)/2,sideCfg.walkZ,b-a,sideCfg.walkWidth,y,'brick');paved.material=new THREE.MeshStandardMaterial({map:tex,roughness:.96,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1-surfaces.length});paved.material.userData.senatiSurface='concrete';
     // A shallow curb at the lane edge; .19 m step up, no abrupt invisible collider.
     for(let x=a;x<b;x+=2.4){const w=Math.min(2.4,b-x);const curb=box(sideRoad,X(w),.18,Z(.13),X(x+w/2),-1.055,Z(sideCfg.walkZ+sideCfg.walkWidth/2),Math.round((x-a)/2.4)%4===0?yellow:stone);curb.name='Bordillo lateral de concreto';}
     for(const x of [-13.4,-3.5,6.1,15.7]){const o=box(sideRoad,.48,.012,.43,X(x),y+.012,Z(22.13),dark);o.name='Registro técnico vereda R21';for(let i=0;i<6;i++)box(sideRoad,.018,.01,.37,X(x)+(i-2.5)*.066,y+.022,Z(22.13),steel);}
@@ -256,7 +264,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const pavingCanvas=document.createElement('canvas');pavingCanvas.width=pavingCanvas.height=256;const pc=pavingCanvas.getContext('2d');pc.fillStyle='#666b66';pc.fillRect(0,0,256,256);
     for(let i=-2;i<18;i++)for(let j=-2;j<18;j++){const k=((i-j)%4+4)%4;if(k!==0&&k!==3)continue;const tone=139+((i*17+j*31+1000)%19);pc.fillStyle='rgb('+tone+','+(tone+2)+','+(tone-2)+')';pc.fillRect(i*16+1,j*16+1,(k===0?32:16)-2,(k===0?16:32)-2);}
     const pavingMap=new THREE.CanvasTexture(pavingCanvas);pavingMap.colorSpace=THREE.SRGBColorSpace;pavingMap.wrapS=pavingMap.wrapT=THREE.RepeatWrapping;pavingMap.repeat.set(X(19.4)/1.6,Z(12.1)/1.6);pavingMap.center.set(.5,.5);pavingMap.rotation=Math.PI/4;
-    lowerPaving.material=new THREE.MeshStandardMaterial({map:pavingMap,roughness:.93,bumpMap:pavingMap,bumpScale:.014});lowerPaving.material.userData.senatiAuthored=true;
+    lowerPaving.material=new THREE.MeshStandardMaterial({map:pavingMap,roughness:.93,bumpMap:pavingMap,bumpScale:.014,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1-surfaces.length});lowerPaving.material.userData.senatiAuthored=true;
     // Side landing beneath rightmost stairs, outside the existing upper slab.
     surface('Descanso inferior derecho R20',-47.05,27.35,3.8,1.50,-1.15,'road');
     // R34: unir las dos escaleras académicas existentes sin cambiar las cotas de
@@ -489,7 +497,17 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     part('Gabinete rojo pasadizo',.48,.83,.19,1.25,1.15,5.30,redFire);
     part('Visor gabinete pasadizo',.31,.55,.025,1.25,1.15,5.19,glass);
     const notice=board(cafe,'INFORMACIÓN\nSEGURIDAD',X(1.0),.68,X(.05),1.85,Z(5.36),'#245184',Math.PI);notice.name='Panel de avisos del pasadizo';
-    part('Muro posterior de cafetería',.18,3.15,8.10,-7.64,1.575,-.95,interior,true);
+    // R1: acceso posterior de 2.20 m alineado con la nueva galería cubierta.
+    // Se conservan los extremos del muro y el dintel; el paso queda sin obstáculos.
+    part('Muro posterior cafetería · tramo izquierdo',.18,3.15,2.95,-7.64,1.575,-3.525,interior,true);
+    part('Muro posterior cafetería · tramo derecho',.18,3.15,2.95,-7.64,1.575,1.625,interior,true);
+    part('Dintel acceso posterior cafetería',.18,.72,2.20,-7.64,2.79,-.95,interior);
+    for(const z of [-2.05,.15])part('Jamba acceso posterior cafetería',.22,2.45,.10,-7.64,1.225,z,blue);
+    for(const [i,z] of [-1.76,-.14].entries()){
+      part('Hoja acristalada abierta acceso posterior '+(i+1),.045,2.28,.58,-7.55,1.14,z,glass);
+      for(const dz of [-.27,.27])part('Perfil metálico puerta posterior',.055,2.34,.045,-7.51,1.17,z+dz,frame);
+      part('Tirador puerta posterior',.09,.26,.035,-7.49,1.18,z+(i===0?.18:-.18),chrome);
+    }
     // R28: la fotografía muestra la cristalera DETRÁS de la vitrina, no un muro gris.
     // El lado -Z da a la terraza preexistente. Mantener acceso frontal y añadir
     // un paso acristalado hacia terraza, con vanos y colisiones reales.
@@ -592,7 +610,10 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     }
     function action(name,x,y,z,meta){const a=new THREE.Group();a.name=name;a.position.set(X(x),y,Z(z));a.userData.campusAction=meta;cafe.add(a);return a;}
     function planAction(name,u,v,meta){return action(name,px(u),0,pz(v),meta);}
-    part('Revestimiento interior posterior',.035,2.90,7.96,-7.525,1.45,-.95,iw);
+    // El revestimiento interior conserva el vano posterior de la nueva conexión.
+    part('Revestimiento interior posterior · tramo izquierdo',.035,2.90,2.88,-7.525,1.45,-3.49,iw);
+    part('Revestimiento interior posterior · tramo derecho',.035,2.90,2.88,-7.525,1.45,1.59,iw);
+    part('Dintel interior del acceso posterior',.035,.52,2.20,-7.525,2.64,-.95,iw);
     part('Revestimiento interior lateral',9.95,2.90,.035,-2.575,1.45,-4.925,iw);
     // Antes de reflejar Z, el lado de la terraza es +3.015. Dejar libres sus vidrios.
     part('Revestimiento interior lateral terraza',5.48,2.90,.035,-4.81,1.45,3.015,iw);
@@ -1053,6 +1074,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     root.userData.tickCafeR16=(time,player)=>{root.getObjectByName('Cafetería y caseta técnica')?.userData.updateDoors?.(time,player);const t=time*.001;for(let i=0;i<moving.length;i++){moving[i].rotation.z=.022*Math.sin(t*1.15+i);moving[i].rotation.x=.013*Math.cos(t*.92+i);}cashier.limbs[0].rotation.x=-.2-.18*Math.sin(t*2);cashier.limbs[2].rotation.x=-.22-.14*Math.cos(t*2.2);const phase=t*.42;student.g.position.z=Z(.4+1.65*Math.sin(phase));student.g.rotation.y=Math.cos(phase)>0?0:Math.PI;const swing=.45*Math.sin(t*7);student.limbs[0].rotation.x=swing;student.limbs[1].rotation.x=-swing;student.limbs[2].rotation.x=-swing;student.limbs[3].rotation.x=swing;};
   }
   // END CAFETERIA PHOTO UPDATE
+  buildCafeRearAnnex({root,X,Z,group,box,beam,surface,mat,board});
   const tech=group('Caseta con puertas grises y avisos',X(-28.7),0,Z(16.2));box(tech,4.3,2.8,3.1,0,1.4,0,M.white);box(tech,4.5,.16,3.3,0,2.9,0,M.white);for(const zz of [-.8,.8]){box(tech,.04,2.25,1.3,-2.17,1.16,zz,M.stone);board(tech,'⚠\nRIESGO ELÉCTRICO',.9,.55,-2.20,1.9,zz,'#9b7625',-Math.PI/2);}
   // BEGIN ETI PHOTO UPDATE
   // R19 · Looking toward -Z: left = -X, right = +X. Dimensions estimated in base campus metres.
@@ -1433,9 +1455,10 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     if(x<bounds.left+radius||x>bounds.right-radius||z<bounds.back+radius||z>bounds.front-radius)return false;
     const original=x>=X(-56)+radius&&x<=X(65)-radius&&z>=Z(-44)+radius&&z<=Z(43)-radius;
     const sports=x<=X(-49)+radius&&x>=X(-102)+radius&&z>=Z(9)+radius&&z<=Z(59.5)-radius;
-    // Solo la ampliación cerrada de la cafetería, no todo el terreno posterior.
+    // Ampliación de cafetería y plazoleta posterior conectada al bloque académico.
     const cafeExtension=x>=X(-59.55)+radius&&x<=X(-55.5)&&z>=Z(-1.93)+radius&&z<=Z(6.03)-radius;
-    if(!original&&!sports&&!cafeExtension)return false;
+    const cafeRear=x>=X(-77.55)+radius&&x<=X(-55.5)-radius&&z>=Z(-5.45)+radius&&z<=Z(9.55)-radius;
+    if(!original&&!sports&&!cafeExtension&&!cafeRear)return false;
     if(collisions.some(b=>x>b.x0-radius&&x<b.x1+radius&&z>b.z0-radius&&z<b.z1+radius))return false;
     return Math.abs(heightAt(x,z)-heightAt(from.x,from.z))<=.30;
   }
